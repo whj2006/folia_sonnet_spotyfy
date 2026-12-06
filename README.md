@@ -38,7 +38,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## 本版更新
 
-进入「搜索 → 音乐广场」可在应用内勾选多个音源一起搜索。搜索结果显示来源，可沿用 Folia 的播放器、歌词页和队列，有音频文件可用时可从结果行保存。测试包需要连接可访问的 musicdl 服务才能加载 57 个音源。 [服务说明](deploy/musicsquare/README.md)
+打开「搜索 → 音乐圣地」即可勾选音源，结果标为「音乐圣地 · 音源名」。安卓版内置 Audius 公开曲目和 iTunes 试听，手机联网即可搜索。以前配置过的 musicdl 自建音源仍可使用。 [自建音源说明](deploy/musicsquare/README.md)
+
+在「设置 → 音源」可启用或停用各平台。支持免登录匹配的音源还可设为「只用于匹配」，隐藏搜索和登录入口，保留歌词或歌曲信息匹配。停用前已有的歌单和队列条目会保留。
 
 [上一版发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-musicsquare-0.7.30.0)
 

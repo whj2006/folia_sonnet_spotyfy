@@ -180,6 +180,8 @@ describe('store contract', () => {
             // this fork keeps it in src/utils (the feed store reads it), which is not a store
             // directory, so it is not an edge here; the row records the intent all the same.
             useExploreFeedStore: ['exploreFeedMemory'],
+            // Search caches and in-flight aggregate searches become stale as soon as a source mode changes.
+            useSearchNavigationStore: ['useOnlineSourceSettingsStore'],
         };
         const INFRASTRUCTURE = new Set([
             'storagePrimitives', 'useStatusMessageStore', 'visualizerSettingsPersistence', 'motionSignals',

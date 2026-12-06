@@ -964,7 +964,7 @@ export default {
                 "description": "Tampilkan atau sembunyikan bohlam di sudut kanan atas pada perangkat sentuh"
             },
             "open-music-square": {
-                "title": "MusicSquare",
+                "title": "Music Sanctuary",
                 "description": "Pilih sumber dan cari musik"
             },
             "search-current": {
@@ -1102,6 +1102,14 @@ export default {
             "settings-local-lyric-format-order": {
                 "title": "Prioritas format file lirik lokal",
                 "description": "Pilih format yang digunakan saat satu lagu memiliki beberapa file lirik"
+            },
+            "source-mode": {
+                "title": "Ubah mode sumber musik",
+                "description": "Masukkan sumber dan mode, misalnya musicsquare enabled"
+            },
+            "settings-source-modes": {
+                "title": "Sumber musik",
+                "description": "Buka pengaturan sumber musik"
             },
             "settings-integration": {
                 "title": "Pengaturan integrasi",
@@ -3253,14 +3261,30 @@ export default {
         "unconfirmed": "Terkirim, tetapi belum terkonfirmasi. Buka lagi nanti untuk memeriksa.",
         "saveFailed": "Gagal menyimpan. Pilihan Anda masih ada, jadi bisa dicoba lagi."
     },
+    "sourceSettings": {
+        "usage": "Mode sumber",
+        "help": "Aktifkan sumber untuk menggunakan fiturnya. Mode pencocokan menyembunyikan pencarian dan login serta tetap mencocokkan lirik atau info lagu. Lagu dari sumber nonaktif tetap ada di daftar putar.",
+        "enabled": "Aktif",
+        "matching": "Hanya pencocokan",
+        "disabled": "Nonaktif",
+        "search": "Pencarian",
+        "playback": "Pemutaran",
+        "lyrics": "Lirik",
+        "login": "Login",
+        "library": "Daftar putar akun",
+        "unavailable": "Sumber nonaktif"
+    },
     "musicSquare": {
-        "title": "MusicSquare",
-        "open": "Buka pencarian MusicSquare",
-        "search": "Cari di MusicSquare",
+        "resultSource": "Music Sanctuary · {{source}}",
+        "useDirect": "Gunakan sumber bawaan",
+        "preview": "Pratinjau",
+        "title": "Music Sanctuary",
+        "open": "Buka pencarian Music Sanctuary",
+        "search": "Cari di Music Sanctuary",
         "server": "Alamat server",
         "serverHelp": "Hubungkan layanan musicdl untuk memilih sumber di sini.",
         "connect": "Hubungkan",
-        "connectionFailed": "Gagal menghubungkan MusicSquare. Periksa alamat dan jaringan.",
+        "connectionFailed": "Gagal menghubungkan Music Sanctuary. Periksa alamat dan jaringan.",
         "sources": "{{selected}} dari {{total}} sumber dipilih",
         "clear": "Hapus pilihan",
         "download": "Unduh audio",
@@ -4094,6 +4118,7 @@ export default {
         "settingsPageStorage": "Penyimpanan & cadangan",
         "settingsPageDesktop": "Desktop",
         "settingsPageGraphics": "Gerakan & performa",
+        "settingsPageSources": "Sumber musik",
         "settingsPageMods": "Mod",
         "settingsPageDeveloper": "Pengembang",
         "settingsHeadingTheme": "Tema",

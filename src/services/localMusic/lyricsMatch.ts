@@ -9,7 +9,7 @@ import { buildLyricSearchQuery } from '../../utils/lyrics/searchQuery';
 import { applyMatchedMetadata } from '../localLibraryCatalogService';
 import { getLocalLibraryCatalogSnapshot } from '../localLibraryEntityRepository';
 import { normalizeLyricMatchMetadataCandidate } from '../onlineMetadataSearchService';
-import { getOnlineMusicProvider } from '../onlineMusic/providerRegistry';
+import { getOnlineMusicProviderForMatching } from '../onlineMusic/providerRegistry';
 import { getProviderSongMetadata } from '../onlineMusic/songMetadata';
 import { resolveLocalSongMetadata } from '../playbackAdapters';
 
@@ -143,7 +143,7 @@ export async function matchLyrics(song: LocalSong): Promise<LyricData | null> {
         }
 
         // Search on Netease
-        const searchPage = await getOnlineMusicProvider('netease')?.search?.searchSongs(searchQuery, 50, 0);
+        const searchPage = await getOnlineMusicProviderForMatching('netease')?.search?.searchSongs(searchQuery, 50, 0);
 
         if (!searchPage?.items?.length) {
             console.warn(`[LocalMusic] No search results for: "${searchQuery}"`);
@@ -187,7 +187,7 @@ export async function matchLyrics(song: LocalSong): Promise<LyricData | null> {
         }
 
         // Fetch lyrics (only when NO local lyrics)
-        const processed = await getOnlineMusicProvider('netease')?.lyrics?.getLyrics(matchedSong);
+        const processed = await getOnlineMusicProviderForMatching('netease')?.lyrics?.getLyrics(matchedSong);
         if (!processed) return null;
 
         song.matchedLyricsSongId = matchedSong.id;

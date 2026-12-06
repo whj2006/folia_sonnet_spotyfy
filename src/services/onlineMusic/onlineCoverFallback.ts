@@ -307,7 +307,7 @@ const searchBestCover = async (name: string, artist: string): Promise<string | n
             if (budget <= 0) return null;
             budget -= 1;
             try {
-                const page = await omni.searchProviderSongs(providerId, query, { limit: 8, offset: 0 });
+                const page = await omni.searchProviderSongs(providerId, query, { limit: 8, offset: 0 }, undefined, 'match');
                 // 平台给的数据未必齐全：字段按可能缺着来读。
                 const candidates = page.items.flatMap(item => {
                     const loose = item as { name?: unknown; artists?: unknown; album?: { coverUrl?: unknown } };

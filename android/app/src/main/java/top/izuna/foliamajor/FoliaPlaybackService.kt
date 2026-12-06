@@ -255,6 +255,10 @@ class FoliaPlaybackService : android.app.Service() {
 
     override fun onCreate() {
         super.onCreate()
+        if (disabledOnlineSourceIds == null) {
+            val saved = top.izuna.foliamajor.settings.FoliaSettingsStore.get(this).getString(DISABLED_ONLINE_SOURCES)
+            disabledOnlineSourceIds = saved?.let { parseSourceIds(it) }
+        }
         running = true
         snapshotSource = this
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -440,6 +444,10 @@ class FoliaPlaybackService : android.app.Service() {
      * @param source 命令来路，只进日志：排查「谁又发了一次 play」时唯一的分辨依据。
      */
     private fun handlePlayCommand(source: String) {
+        val mediaKey = top.izuna.foliamajor.player.FoliaNativePlayerPlugin.mediaSnapshot()?.songKey
+        val resumable = if (mediaKey.isNullOrEmpty()) playQueue.current()
+            else playQueue.all().firstOrNull { it.songKey == mediaKey }
+        if (sourceIsDisabled(mediaKey ?: cachedSongKey, resumable?.providerId, resumable?.sourceDisabled == true)) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (shouldDropEchoPlay(source, now)) {
             Log.i(TAG, "dropping an echo play from " + source + " right after a pause")
@@ -671,7 +679,7 @@ class FoliaPlaybackService : android.app.Service() {
                          * 队列状态机用 syncEntries 跟上（replace 会把下标重置到队首）。
                          * 原生有明确媒体身份时游标只按它定位；没有才认前台下标（冷启动）。
                          */
-                        val entries = NativeQueueEntry.fromArray(incomingQueue)
+                        val entries = refreshSourceFlags(NativeQueueEntry.fromArray(incomingQueue))
                         if (entries.isNotEmpty()) {
                             // 引擎没带 songKey（Web 装源没给身份）时为空串：那一档不拦前台下标。
                             val nativeKey = top.izuna.foliamajor.player.FoliaNativePlayerPlugin
@@ -690,6 +698,7 @@ class FoliaPlaybackService : android.app.Service() {
                                 // 换队列/换游标这一刻就把会话抄到磁盘：之后进程随时可能被
                                 // 系统收走，等不到下一次心跳。
                                 persistQueueSnapshot()
+                                cancelDisabledPending(nativeKey)
                             } else if (incomingQueue != null) {
                                 /*
                                  * 前台推来一份空队列：用户清掉了播放列表（或者退出登录把
@@ -964,7 +973,7 @@ class FoliaPlaybackService : android.app.Service() {
         val mode = playQueue.loopMode
         // 单曲循环：位置归零重播。走 seek 而不是换源 —— 换源会重新解密、重新缓冲，
         // 听感上是「每放完一次就卡一下」，而单曲循环本该是无缝的。
-        if (mode == NativeLoopMode.ONE && playQueue.current() != null) {
+        if (mode == NativeLoopMode.ONE && playQueue.current()?.sourceDisabled == false) {
             seekToStartForRepeat()
             return
         }
@@ -1084,6 +1093,7 @@ class FoliaPlaybackService : android.app.Service() {
 
     /** 把队列里的一首交给原生播放器换源（地址缺了就走平台解析，见 resolveMirrorEntryAsync）。 */
     private fun playQueueEntry(entry: NativeQueueEntry) {
+        if (entry.sourceDisabled) return
         markPending(entry.songKey)
         val json = entry.toJson()
         var url = entry.url
@@ -1130,7 +1140,7 @@ class FoliaPlaybackService : android.app.Service() {
          * 旧队列的下标、已经失效的地址、上一轮的预取缓存都不该跨歌单继承。
          */
         if (queueJson != null && !queueJson.isEmpty()) {
-            val entries = NativeQueueEntry.fromArray(queueJson)
+            val entries = refreshSourceFlags(NativeQueueEntry.fromArray(queueJson))
             if (entries.isNotEmpty()) {
                 val target = if (index >= 0) index
                 else entries.indexOfFirst { it.songKey == songKey }
@@ -1167,7 +1177,7 @@ class FoliaPlaybackService : android.app.Service() {
                 return false
             }
             val entry = array.optJSONObject(target)
-            if (entry == null) {
+            if (entry == null || mirrorSourceIsDisabled(entry)) {
                 return false
             }
             mirroredIndex = target
@@ -1608,6 +1618,23 @@ class FoliaPlaybackService : android.app.Service() {
      * 跳过的次数有上限（连续 [MAX_CONSECUTIVE_SKIPS] 首都放不了就停），否则遇到整个歌单
      * 都无版权的情况会一路狂奔把队列扫空，用户只看到「自己一直在跳歌」。
      */
+    private fun refreshSourceFlags(entries: List<NativeQueueEntry>): List<NativeQueueEntry> =
+        entries.map { entry ->
+            val disabled = sourceIsDisabled(entry.songKey, entry.providerId, entry.sourceDisabled)
+            if (disabled == entry.sourceDisabled) entry else entry.copy(sourceDisabled = disabled)
+        }
+
+    private fun cancelDisabledPending(nativeKey: String) {
+        val pending = pendingDispatchSongKey ?: return
+        if (pending == nativeKey || playQueue.current()?.let { it.songKey == pending && it.sourceDisabled } != true) return
+        beginDispatch()
+        markPending(null)
+        onEntryUnplayable(pending, true)
+    }
+
+    private fun mirrorSourceIsDisabled(entry: org.json.JSONObject): Boolean =
+        sourceIsDisabled(entry.optString("songKey"), entry.optString("providerId"), entry.optBoolean("sourceDisabled"))
+
     /** JSON null 不是可播放的字符串地址。 */
     private fun mirrorEntryUrl(entry: org.json.JSONObject): String {
         if (entry.isNull("url")) return ""
@@ -1719,7 +1746,7 @@ class FoliaPlaybackService : android.app.Service() {
             try {
                 val entry = array.getJSONObject(idx)
                 val key = entry.optString("songKey", "")
-                if (key.isEmpty() || resolvedUrlCache.containsKey(key)) continue
+                if (mirrorSourceIsDisabled(entry) || key.isEmpty() || resolvedUrlCache.containsKey(key)) continue
                 val existing = mirrorEntryUrl(entry)
                 if (!existing.isEmpty()) {
                     resolvedUrlCache.put(key, existing)
@@ -1775,6 +1802,7 @@ class FoliaPlaybackService : android.app.Service() {
         if (systemCardSuppressed || snapshotSource !== this) return false
         val generation = dispatchGeneration
         val songKey = entry.optString("songKey", "")
+        if (mirrorSourceIsDisabled(entry)) return false
         /*
          * 交叉淡化：正在出声、换的是另一首、设置里开着，就走两台播放器的交叉。
          * 没交叉成（没在放 / 时长 0）照旧装上一首就放。
@@ -2801,6 +2829,36 @@ class FoliaPlaybackService : android.app.Service() {
         @Volatile
         private var snapshotSource: FoliaPlaybackService? = null
 
+        private const val DISABLED_ONLINE_SOURCES = "disabledOnlineSourceIds"
+        @Volatile
+        private var disabledOnlineSourceIds: Set<String>? = null
+
+        private fun parseSourceIds(raw: String): Set<String>? = runCatching {
+            val array = org.json.JSONArray(raw)
+            (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }.toSet()
+        }.getOrNull()
+
+        private fun sourceIsDisabled(key: String?, providerId: String?, fallback: Boolean): Boolean {
+            val provider = providerId?.takeIf(String::isNotEmpty)
+                ?: key?.takeIf { it.startsWith("online:") }?.removePrefix("online:")?.substringBefore(':')
+            val disabled = disabledOnlineSourceIds ?: return fallback
+            return provider != null && provider in disabled
+        }
+
+        fun updateOnlineSourcePolicy(context: Context, raw: String) {
+            val disabled = parseSourceIds(raw) ?: return
+            if (disabled == disabledOnlineSourceIds) return
+            disabledOnlineSourceIds = disabled
+            top.izuna.foliamajor.settings.FoliaSettingsStore.get(context).putAll(mapOf(DISABLED_ONLINE_SOURCES to raw))
+            snapshotSource?.let { service ->
+                service.mainHandler.post {
+                    playQueue.syncEntries(service.refreshSourceFlags(playQueue.all()))
+                    val mediaKey = top.izuna.foliamajor.player.FoliaNativePlayerPlugin.mediaSnapshot()?.songKey.orEmpty()
+                    service.cancelDisabledPending(mediaKey)
+                }
+            }
+        }
+
         /** 插件直调原生切歌 / 点歌时的实例入口（onCreate 赋值，onDestroy 清）。 */
         @JvmStatic
         fun activeService(): FoliaPlaybackService? {
@@ -3040,6 +3098,7 @@ class FoliaPlaybackService : android.app.Service() {
                     val array = org.json.JSONArray(json)
                     if (index >= array.length()) return null
                     val entry = array.getJSONObject(index)
+                    if (service.mirrorSourceIsDisabled(entry)) return null
                     val songKey = entry.optString("songKey", "")
                     var url = if (songKey.isEmpty()) null else service.resolvedUrlCache[songKey]
                     if (url == null || url.isEmpty()) {

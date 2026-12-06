@@ -980,7 +980,7 @@ export default {
                 "description": "显示或隐藏触屏右上角那颗灯泡"
             },
             "open-music-square": {
-                "title": "音乐广场",
+                "title": "音乐圣地",
                 "description": "选择音源并搜索音乐"
             },
             "search-current": {
@@ -1118,6 +1118,14 @@ export default {
             "settings-local-lyric-format-order": {
                 "title": "本地歌词文件格式优先级",
                 "description": "调整同名歌词文件按哪种格式优先选用"
+            },
+            "source-mode": {
+                "title": "切换音源模式",
+                "description": "输入音源和模式，例如 musicsquare enabled"
+            },
+            "settings-source-modes": {
+                "title": "音源设置",
+                "description": "打开音源开关和功能说明"
             },
             "settings-integration": {
                 "title": "集成设置",
@@ -3268,14 +3276,30 @@ export default {
         "unconfirmed": "已发出，还没确认生效，稍后再打开看看",
         "saveFailed": "保存失败，选择还在，可以再试一次"
     },
+    "sourceSettings": {
+        "usage": "音源使用方式",
+        "help": "启用时可使用音源提供的功能。只用于匹配会隐藏搜索和登录入口，保留跨源歌词或歌曲信息匹配。停用后歌单中的歌曲仍会保留。",
+        "enabled": "启用",
+        "matching": "只用于匹配",
+        "disabled": "停用",
+        "search": "搜索",
+        "playback": "播放",
+        "lyrics": "歌词",
+        "login": "账号登录",
+        "library": "账号歌单",
+        "unavailable": "音源未启用"
+    },
     "musicSquare": {
-        "title": "音乐广场",
-        "open": "打开音乐广场搜索",
-        "search": "搜索音乐广场",
+        "resultSource": "音乐圣地 · {{source}}",
+        "useDirect": "使用内置音源",
+        "preview": "试听",
+        "title": "音乐圣地",
+        "open": "打开音乐圣地搜索",
+        "search": "搜索音乐圣地",
         "server": "服务地址",
         "serverHelp": "连接 musicdl 服务后即可在这里选择音源。",
         "connect": "连接",
-        "connectionFailed": "无法连接音乐广场服务，请检查地址和网络。",
+        "connectionFailed": "无法连接音乐圣地服务，请检查地址和网络。",
         "sources": "已选 {{selected}} / {{total}} 个音源",
         "clear": "清空选择",
         "download": "下载音频",
@@ -4109,6 +4133,7 @@ export default {
         "settingsPageStorage": "存储与备份",
         "settingsPageDesktop": "桌面",
         "settingsPageGraphics": "动画与性能",
+        "settingsPageSources": "音源",
         "settingsPageMods": "模组",
         "settingsPageDeveloper": "开发者",
         "settingsHeadingTheme": "主题",

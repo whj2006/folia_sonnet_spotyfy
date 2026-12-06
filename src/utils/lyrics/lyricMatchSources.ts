@@ -1,4 +1,4 @@
-import { getOnlineMusicProvider } from '../../services/onlineMusic/providerRegistry';
+import { getOnlineMusicProviderForMatching } from '../../services/onlineMusic/providerRegistry';
 import type { AmllDbPlatform, LyricData, LyricProviderSource, SongResult } from '../../types';
 import { isProviderAccountSignedIn } from '../providerAccountSignIn';
 import type { ChorusRange, ProviderLyricsResult } from '../../types/onlineMusic';
@@ -64,9 +64,9 @@ export interface LyricSourceAccess {
 // A source that needs an account is a source only while one is signed in.
 export const isLyricMatchSourceOffered = (source: LyricProviderSource): boolean => {
     const entry = getLyricSource(source);
-    if (entry.needsConfiguredProvider) {
-        const provider = getOnlineMusicProvider(source);
-        if (!provider || provider.getAvailability?.().configured === false) return false;
+    if (entry.platform) {
+        const provider = getOnlineMusicProviderForMatching(source);
+        if (!provider || (entry.needsConfiguredProvider && provider.getAvailability?.().configured === false)) return false;
     }
     return !entry.needsAccount || isProviderAccountSignedIn(source);
 };
@@ -108,7 +108,7 @@ async function fetchAmllDbCandidateLyrics(song: SongResult): Promise<LyricSource
     const fetchedLyrics = await fetchAmllDbLyrics(platform, getAmllDbMusicIds(platform, song));
     const lyrics = hasRenderableLyrics(fetchedLyrics) ? fetchedLyrics : null;
     const chorusRanges = platform === 'ncm' && !hasChorusMarkers(lyrics)
-        ? await getOnlineMusicProvider('netease')?.lyrics?.getChorusRanges?.(song.id) ?? []
+        ? await getOnlineMusicProviderForMatching('netease')?.lyrics?.getChorusRanges?.(song.id) ?? []
         : [];
 
     return {
@@ -123,8 +123,8 @@ async function fetchAmllDbCandidateLyrics(song: SongResult): Promise<LyricSource
 // A platform source is searched and fetched through the provider registered under its id, and
 // knows a song by its id.
 const platformAccess = (providerId: LyricProviderSource): LyricSourceAccess => ({
-    search: async (query, limit) => (await getOnlineMusicProvider(providerId)?.search?.searchSongs(query, limit, 0))?.items ?? [],
-    fetch: async song => await getOnlineMusicProvider(providerId)?.lyrics?.getLyrics(song) ?? null,
+    search: async (query, limit) => (await getOnlineMusicProviderForMatching(providerId)?.search?.searchSongs(query, limit, 0))?.items ?? [],
+    fetch: async song => await getOnlineMusicProviderForMatching(providerId)?.lyrics?.getLyrics(song) ?? null,
     songKey: song => String(song.id),
 });
 
@@ -161,7 +161,14 @@ const OWN_ACCESS: Partial<Record<LyricProviderSource, Partial<LyricSourceAccess>
 };
 
 const accessBySource = new Map<LyricProviderSource, LyricSourceAccess>(
-    LYRIC_SOURCE_IDS.map(source => [source, { ...platformAccess(source), ...OWN_ACCESS[source] }]),
+    LYRIC_SOURCE_IDS.map(source => {
+        const access = { ...platformAccess(source), ...OWN_ACCESS[source] };
+        return [source, {
+            ...access,
+            search: (query, limit, target) => isLyricMatchSourceOffered(source) ? access.search(query, limit, target) : Promise.resolve([]),
+            fetch: (song, lent) => isLyricMatchSourceOffered(source) ? access.fetch(song, lent) : Promise.resolve(null),
+        }];
+    }),
 );
 
 export const getLyricSourceAccess = (source: LyricProviderSource): LyricSourceAccess => (

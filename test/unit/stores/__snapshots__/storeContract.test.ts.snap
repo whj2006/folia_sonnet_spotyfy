@@ -96,6 +96,7 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "folia_native_transition_mode",
   "folia_navidrome_last_section",
   "folia_netease_scrobble",
+  "folia_online_source_modes",
   "folia_playback_fade_enabled",
   "folia_playback_source",
   "folia_ponder_seen",

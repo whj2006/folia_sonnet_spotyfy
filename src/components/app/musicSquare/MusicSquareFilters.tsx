@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DIRECT_MUSIC_SQUARE_SOURCES } from '../../../services/onlineMusic/musicsquare/musicSquareDirect';
 import { getMusicSquareSources } from '../../../services/onlineMusic/musicsquare/musicSquareConnection';
 import { MUSIC_SQUARE_ID, type MusicSquareSource } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 import { normalizeMusicSquareServer, useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
@@ -7,14 +8,15 @@ import { useSearchNavigationStore } from '../../../stores/useSearchNavigationSto
 import { Button, Checkbox, TextField } from '../../ui';
 
 // 音乐广场页签内选音源，搜索词和结果复用 Folia 的搜索页。
+const DIRECT_DEFAULTS = DIRECT_MUSIC_SQUARE_SOURCES.filter(source => source.preferred).map(source => source.id);
 const NO_SOURCES: string[] = [];
 
 export const MusicSquareFilters = () => {
     const { t } = useTranslation();
     const server = useMusicSquareSettingsStore(state => state.server);
-    const selected = useMusicSquareSettingsStore(state => state.sourceIds ?? NO_SOURCES);
-    const [sources, setSources] = useState<MusicSquareSource[]>([]);
-    const [editing, setEditing] = useState(!server);
+    const selected = useMusicSquareSettingsStore(state => state.sourceIds ?? (state.server ? NO_SOURCES : DIRECT_DEFAULTS));
+    const [sources, setSources] = useState<readonly MusicSquareSource[]>(DIRECT_MUSIC_SQUARE_SOURCES);
+    const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(server);
     const [loading, setLoading] = useState(Boolean(server));
     const [error, setError] = useState(false);
@@ -65,6 +67,16 @@ export const MusicSquareFilters = () => {
         useMusicSquareSettingsStore.getState().setSourceIds(ids);
         useSearchNavigationStore.getState().invalidateSearchSource(MUSIC_SQUARE_ID);
     };
+    const useDirectSources = () => {
+        request.current += 1;
+        useMusicSquareSettingsStore.getState().setConnection('', DIRECT_DEFAULTS);
+        useSearchNavigationStore.getState().invalidateSearchSource(MUSIC_SQUARE_ID);
+        setSources(DIRECT_MUSIC_SQUARE_SOURCES);
+        setLoading(false);
+        setEditing(false);
+        setError(false);
+    };
+
     if (editing) {
         return (
             <form className="space-y-2" onSubmit={event => { event.preventDefault(); void connect(draft); }}>
@@ -73,6 +85,7 @@ export const MusicSquareFilters = () => {
                     <TextField id="music-square-server" type="url" inputMode="url" placeholder="https://music.example.com"
                         value={draft} onChange={event => setDraft(event.target.value)} className="h-9 min-w-[140px] flex-1 rounded-md border border-current/20 bg-transparent px-2 text-sm" />
                     <Button type="submit" variant="quiet" disabled={loading}>{t('musicSquare.connect')}</Button>
+                    <Button type="button" variant="quiet" onClick={useDirectSources}>{t('musicSquare.useDirect')}</Button>
                 </div>
                 <p className="text-xs opacity-70" role={error ? 'alert' : undefined}>{t(error ? 'musicSquare.connectionFailed' : 'musicSquare.serverHelp')}</p>
             </form>
@@ -83,7 +96,7 @@ export const MusicSquareFilters = () => {
 
     return (
         <div className="flex flex-wrap items-start justify-between gap-2 text-sm">
-            <details className="min-w-0 flex-1">
+            <details className="min-w-0 flex-1" open>
                 <summary className="cursor-pointer py-1">{t('musicSquare.sources', { selected: selected.length, total: sources.length })}</summary>
                 <div className="flex gap-2 py-1">
                     <Button variant="quiet" onClick={() => setSelected(sources.map(source => source.id))}>{t('search.sourceAll')}</Button>

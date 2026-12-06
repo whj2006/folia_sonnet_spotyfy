@@ -547,6 +547,14 @@
 /* 窄屏行尾常显三颗：序号让位，按钮与间距收一点，给歌名留地方。 */
 @media (max-width: 639px) {
     .search-row { gap: 10px; }
+    .search-row.has-source { padding-bottom: 18px; }
+    .search-row-source {
+        position: absolute;
+        bottom: 4px;
+        left: 76px;
+        right: 14px;
+        margin: 0;
+    }
     .search-row-index { display: none; }
     .search-row-action { width: 30px; height: 30px; }
 }

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useOnlineSourceSettingsStore } from './useOnlineSourceSettingsStore';
 import { getNavidromeConfig, navidromeApi } from '../services/navidromeService';
 import type { HomeViewTab, LocalSong, SongResult, UnifiedSong } from '../types';
 import { DEFAULT_ONLINE_PROVIDER_ID, OnlineProviderError } from '../types/onlineMusic';
@@ -782,3 +783,19 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         }
     },
 }));
+
+// A provider's mode changes the membership of its own search and the aggregate search.
+useOnlineSourceSettingsStore.subscribe((state, previous) => {
+    const changed = [...new Set([...Object.keys(state.modes), ...Object.keys(previous.modes)])]
+        .filter(id => state.modes[id] !== previous.modes[id]);
+    const search = useSearchNavigationStore.getState();
+    for (const id of changed) search.invalidateSearchSource(id as OnlineProviderId);
+    if (changed.length) search.invalidateSearchSource('all');
+});
+
+/** 从命令面板或搜索来源进入同一页签，保留输入词和返回去处。 */
+export const openMusicSquareSearch = (returnView?: SearchReturnView): string => {
+    const search = useSearchNavigationStore.getState();
+    search.restoreSearch({ query: search.searchQuery, sourceTab: MUSIC_SQUARE_ID, kind: 'song', returnView: returnView ?? search.searchReturnView });
+    return search.searchQuery;
+};

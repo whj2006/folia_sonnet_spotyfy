@@ -19,6 +19,7 @@ import { isHifiRoute } from '../../services/hifi/hifiPlayback';
 import React from 'react';
 import { consumeProgrammaticPause, playbackFade } from '../../services/playbackFade';
 import { isCapacitorAndroid } from '../../platform/runtime';
+import { useOnlineSourceSettingsStore } from '../../stores/useOnlineSourceSettingsStore';
 import { useAudioSettingsStore } from '../../stores/useAudioSettingsStore';
 import { hasLoopedToStart } from '../../services/playedTrackCache';
 import { currentTime, lyricCurrentTime } from '../../stores/motionSignals';
@@ -26,7 +27,7 @@ import { endLoadingToPlay, usePlaybackStore } from '../../stores/usePlaybackStor
 import ScratchpadHost from './scratchpad/ScratchpadHost';
 import { useAppChromeStore } from '../../stores/useAppChromeStore';
 import { PlayerState } from '../../types';
-import { isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../utils/appPlaybackGuards';
+import { getOnlineProviderIdForSong, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../utils/appPlaybackGuards';
 import { noteAudioEvent } from '../../utils/mediaDiagnostics';
 import CommandPalette from '../command-palette/CommandPalette';
 import { PlayerBottomBarLayoutContext } from '../floating-player/PlayerBottomBarLayoutContext';
@@ -117,6 +118,9 @@ const AppSurface = ({ model }: { model: AppModel }) => {
     } = model;
     const latticePlayer = useLatticePlayerHandoff(currentView, shouldMountVisualizer, visualizerAroundWall.hasWallLeft, navigateBackFromLattice);
     const isLatticeInteractive = !latticePlayer.waitingForPlayer && !latticePlayer.waitingForWall;
+    const currentProviderId = getOnlineProviderIdForSong(currentSong);
+    const currentSourceMode = useOnlineSourceSettingsStore(state => currentProviderId ? state.modes[currentProviderId] : undefined);
+    const repeatCurrentSong = effectiveLoopMode === 'one' && !currentSourceMode;
     const isPlayerChromeHidden = useAppChromeStore(state => state.isPlayerChromeHidden);
     // The two automix decks are identical and interchangeable. Every handler below ignores the
     // deck that is not currently active, so a track fading out in the background can never drive
@@ -133,7 +137,7 @@ const AppSurface = ({ model }: { model: AppModel }) => {
             src={nativeTakes || isHifiRoute() ? '' : automix.deckSrc(deck)}
             preload="auto"
             crossOrigin="anonymous"
-            loop={effectiveLoopMode === 'one' && automix.activeDeck === deck}
+            loop={repeatCurrentSong && automix.activeDeck === deck}
             onLoadStart={(e) => {
                 // Silent unless the invariant breaks. A deck is only ever handed the source the
                 // app is currently on, so the active deck loading anything else means the ref and
@@ -338,7 +342,7 @@ const AppSurface = ({ model }: { model: AppModel }) => {
 
                 // If single loop is active, native loop handles it.
                 // If not, we handle queue logic.
-                if (effectiveLoopMode !== 'one') {
+                if (!repeatCurrentSong) {
                     void handleNextTrack({ allowStopOnMissing: true, playedToEnd: true, shouldNavigateToPlayer: false });
                 }
             }}

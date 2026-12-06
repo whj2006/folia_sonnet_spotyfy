@@ -1,6 +1,8 @@
 import { OnlineProviderError } from '../../types/onlineMusic';
 import type { OnlineMusicProvider, OnlineProviderId, ProviderCapabilities } from '../../types/onlineMusic';
 import type { SongResult } from '../../types';
+import { getOnlineSourceMode, useOnlineSourceSettingsStore } from '../../stores/useOnlineSourceSettingsStore';
+import { getPlatformLyricSource } from '../../utils/lyrics/lyricSources';
 import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
 import { neteaseProvider } from './netease/neteaseProvider';
 import { kugouProvider } from './kugou/kugouProvider';
@@ -37,6 +39,17 @@ const announceRegistryChange = () => {
     registryListeners.forEach(listener => listener());
 };
 
+useOnlineSourceSettingsStore.subscribe(announceRegistryChange);
+
+export const canUseOnlineSourceForMatching = (id: OnlineProviderId): boolean => {
+    const lyric = getPlatformLyricSource(id);
+    return Boolean(lyric && !lyric.needsAccount && providers.get(id)?.lyrics);
+};
+
+export const getOnlineMusicProviderForMatching = (id: OnlineProviderId): OnlineMusicProvider | null => (
+    getOnlineSourceMode(id) === 'disabled' ? null : providers.get(id) ?? null
+);
+
 export const registerOnlineMusicProvider = (provider: OnlineMusicProvider): void => {
     providers.set(provider.id, provider);
     announceRegistryChange();
@@ -57,11 +70,15 @@ export const subscribeOnlineMusicProviderRegistry = (listener: () => void): (() 
     };
 };
 
+export const getRegisteredOnlineMusicProvider = (providerId: OnlineProviderId): OnlineMusicProvider | null => providers.get(providerId) ?? null;
+
 export const getOnlineMusicProvider = (providerId: OnlineProviderId): OnlineMusicProvider | null => (
-    providers.get(providerId) || null
+    getOnlineSourceMode(providerId) === 'enabled' ? providers.get(providerId) ?? null : null
 );
 
-export const listOnlineMusicProviders = (): OnlineMusicProvider[] => Array.from(providers.values());
+export const listOnlineMusicProviders = (includeInactive = false): OnlineMusicProvider[] => (
+    Array.from(providers.values()).filter(provider => includeInactive || getOnlineSourceMode(provider.id) === 'enabled')
+);
 
 export const requireOnlineMusicProvider = (providerId: OnlineProviderId): OnlineMusicProvider => {
     const provider = getOnlineMusicProvider(providerId);

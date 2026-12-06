@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { MotionValue } from 'framer-motion';
 import { applyOnlineAudioSourceMetadata, loadOnlineSongLyrics } from '../../../../services/onlinePlayback';
-import { askPlayedSong, isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
+import { askPlayedSong, isSongSourceEnabled, isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
 import { getSongResourceCacheKey } from '../../../../services/onlineMusic/resourceKeys';
 import { getPersonalFmSelection, getStationRequestOptions } from '../../../../stores/usePersonalFmModeStore';
 import { omni } from '../../../../services/onlineMusic/omni';
@@ -540,7 +540,7 @@ export function usePlaybackQueueController({
                 return [replacementSong];
             }
 
-            if (isSongUnavailable(queuedSong)) {
+            if (isSongSourceEnabled(queuedSong) && isSongUnavailable(queuedSong)) {
                 return [];
             }
 
@@ -691,6 +691,10 @@ export function usePlaybackQueueController({
             return;
         }
         const song = allowedSong;
+        if (!isSongSourceEnabled(song)) {
+            setStatusMsg({ type: 'error', text: t('sourceSettings.unavailable') });
+            return;
+        }
         cancelSessionResume();
 
         // 两轨合一的分派点：原生播放激活时，App 内点歌不再由 JS 解析地址、起 <audio>，
@@ -706,7 +710,8 @@ export function usePlaybackQueueController({
                 // 作废一切在途的 Web 播放 / 切歌：这一单归原生，认领走 syncTo。
                 playSongCallIdRef.current += 1;
                 // 留着这一单的「还要不要」判据：等原生真起播的时候，用户可能已经点了别的歌。
-                const stillWanted = startPlay(getOnlineProviderIdForSong(song));
+                const nativeRequest = startPlay(getOnlineProviderIdForSong(song));
+                const stillWanted = () => nativeRequest() && isSongSourceEnabled(song);
                 interruptStagePlaybackForMainTransition();
                 if (options.shouldNavigateToPlayer ?? true) navigateToPlaybackView();
                 // 调用者手里的队列是最新的（镜像 effect 可能还没跑），随分派一起落进原生。
@@ -732,7 +737,6 @@ export function usePlaybackQueueController({
                             && /^https?:\/\//i.test(nativePrefetched.audioUrl)
                             ? nativePrefetched.audioUrl
                             : null;
-                        const mirrorEntries = buildQueueMirrorEntries(mirrorQueue, nativeLikeStateOf ?? (() => undefined));
                         /*
                          * 原生自己取不了流的平台（现在是视频站），地址要在这一边取好。
                          *
@@ -742,6 +746,11 @@ export function usePlaybackQueueController({
                          */
                         const webResolvedUrl = nativeAudioUrl
                             ?? await audioSourceUrlOf(mirrorQueue[mirrorIndex]);
+                        if (!stillWanted()) {
+                            nativeRequest.abandon();
+                            return;
+                        }
+                        const mirrorEntries = buildQueueMirrorEntries(mirrorQueue, nativeLikeStateOf ?? (() => undefined));
                         const dispatchEntries = webResolvedUrl
                             ? mirrorEntries.map((entry, entryIndex) => (
                                 entryIndex === mirrorIndex ? { ...entry, url: webResolvedUrl } : entry
@@ -771,7 +780,7 @@ export function usePlaybackQueueController({
                                 expectsKey: nativeKey,
                                 stillWanted,
                             });
-                            if (arrived) {
+                            if (arrived && stillWanted()) {
                                 makeSongCurrent(song);
                                 setPlayerState(PlayerState.PLAYING);
                                 // 原生已经接住这一单，再轻量预热相邻的一首（只音频地址，
@@ -784,6 +793,8 @@ export function usePlaybackQueueController({
                     } catch {
                         // 桥不可用（老版本原生没有这个方法）：照常走 Web 全流程。
                     }
+                    nativeRequest.abandon();
+                    if (!stillWanted()) return;
                     // 原生没接住：本次会话不再分流给这首歌，回退 Web。
                     nativeFailedKeysRef.current.add(nativeKey);
                 }
@@ -1052,7 +1063,8 @@ export function usePlaybackQueueController({
                 console.error('[App] Failed to load replacement song before dialog:', error);
                 lookupFailure = onlineFailureOf({ operation: 'audio', providerId }, { error });
             }
-            if (!isLatestPlaybackRequest()) {
+            if (!isLatestPlaybackRequest() || !isSongSourceEnabled(song)) {
+                if (!isSongSourceEnabled(song)) restoreFmModeIfNotLanded();
                 cancelStatusLoading(loadingMessage);
                 isLatestPlaybackRequest.abandon();
                 return;
@@ -1106,7 +1118,8 @@ export function usePlaybackQueueController({
             const localData = (await getLocalSong(song.localRef.songId))
                 ?? localSongs.find(ls => ls.id === song.localRef.songId)
                 ?? null;
-            if (!isLatestPlaybackRequest()) {
+            if (!isLatestPlaybackRequest() || !isSongSourceEnabled(song)) {
+                if (!isSongSourceEnabled(song)) restoreFmModeIfNotLanded();
                 cancelStatusLoading(loadingMessage);
                 isLatestPlaybackRequest.abandon();
                 return;
@@ -1183,7 +1196,8 @@ export function usePlaybackQueueController({
             ? null
             : await hasCachedSongAudio(song);
 
-        if (!isLatestPlaybackRequest()) {
+        if (!isLatestPlaybackRequest() || !isSongSourceEnabled(song)) {
+            if (!isSongSourceEnabled(song)) restoreFmModeIfNotLanded();
             cancelStatusLoading(loadingMessage);
             isLatestPlaybackRequest.abandon();
             return;
@@ -1211,7 +1225,7 @@ export function usePlaybackQueueController({
                 // wanted, and says so.
                 preloadedOnlineAudioResult = await loadOnlineSongAudio(song, audioQuality, prefetched, {
                     retry: {
-                        isCurrent: isLatestPlaybackRequest,
+                        isCurrent: () => isLatestPlaybackRequest() && isSongSourceEnabled(song),
                         onRetrying: shown => {
                             if (isLatestPlaybackRequest()) {
                                 // A play that began without a loader (its audio looked ready) still tells of the retry.
@@ -1222,7 +1236,8 @@ export function usePlaybackQueueController({
                     },
                 });
             }
-            if (!isLatestPlaybackRequest()) {
+            if (!isLatestPlaybackRequest() || !isSongSourceEnabled(song)) {
+                if (!isSongSourceEnabled(song)) restoreFmModeIfNotLanded();
                 cancelStatusLoading(loadingMessage);
                 giveBackUnusedCopy();
                 isLatestPlaybackRequest.abandon();
@@ -1236,7 +1251,8 @@ export function usePlaybackQueueController({
                 return;
             }
         } catch (error) {
-            if (!isLatestPlaybackRequest()) {
+            if (!isLatestPlaybackRequest() || !isSongSourceEnabled(song)) {
+                if (!isSongSourceEnabled(song)) restoreFmModeIfNotLanded();
                 cancelStatusLoading(loadingMessage);
                 isLatestPlaybackRequest.abandon();
                 return;
@@ -1259,7 +1275,8 @@ export function usePlaybackQueueController({
 
         const onlineLyricsState = await loadOnlineLyricsState(song);
         // Overtaken during that wait: nothing of this song is shown, and the queue stays as it is.
-        if (!isLatestPlaybackRequest()) {
+        if (!isLatestPlaybackRequest() || !isSongSourceEnabled(song)) {
+            if (!isSongSourceEnabled(song)) restoreFmModeIfNotLanded();
             cancelStatusLoading(loadingMessage);
             // The play that overtook this one may end without asking for a song of its own.
             withdrawAsk(song);
@@ -1326,6 +1343,13 @@ export function usePlaybackQueueController({
         const cachedCoverUrl = await getCachedSongCoverUrl(song);
         if (askedSongKeyRef.current !== songKey || startOfAskedSong() !== askedStart) {
             giveBackUnusedCopy();
+            return;
+        }
+        if (!isSongSourceEnabled(song)) {
+            giveBackUnusedCopy();
+            shouldAutoPlayRef.current = false;
+            setPlayerState(PlayerState.PAUSED);
+            setIsLyricsLoading(false);
             return;
         }
         if (cachedCoverUrl) {

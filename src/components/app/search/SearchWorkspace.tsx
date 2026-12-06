@@ -9,6 +9,7 @@ import {
     getSearchKinds,
     type SearchKind,
     type SearchSource,
+    openMusicSquareSearch,
     useSearchNavigationStore,
 } from '../../../stores/useSearchNavigationStore';
 import SearchResultsList from './SearchResultsList';
@@ -23,7 +24,6 @@ import { collectToScratchpad } from '../../../stores/useScratchpadStore';
 import { canOpenPlaylistPickerFor, openAddSongsToPlaylist } from '../../../stores/useAddToPlaylistStore';
 import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 import { MusicSquareFilters } from '../musicSquare/MusicSquareFilters';
-import { openMusicSquare } from '../musicSquare/MusicSquareButton';
 import { useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
 import { Button } from '../../ui';
 import './search.css';
@@ -159,7 +159,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const hasCollection = useCollectionNavigationStore(state => Boolean(state.snapshot?.stack.length));
     const getSourceLabel = useSearchSourceLabel();
     const inMusicSquare = searchSourceTab === MUSIC_SQUARE_ID;
-    const hasMusicSquareSources = useMusicSquareSettingsStore(state => Boolean(state.server && state.sourceIds?.length));
+    const hasMusicSquareSources = useMusicSquareSettingsStore(state => (state.sourceIds?.length ?? (state.server ? 0 : 1)) > 0);
     const collectTrack = useCallback((track: UnifiedSong) => {
         collectToScratchpad([track], submittedQuery.trim() ? { label: t('scratchpad.originSearch', { query: submittedQuery.trim() }) } : undefined);
     }, [submittedQuery, t]);
@@ -175,8 +175,9 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     // 只在页面开着时看：启动时本地曲库还没读完，那时的「没有歌」不作数。
     useEffect(() => {
         if (!isSearchOpen) return;
-        const fellBack = useSearchNavigationStore.getState().keepSearchSourceWithin(sources, activeProviderId);
-        if (fellBack && submittedQuery.trim()) onSubmitSearch(activeProviderId);
+        const fallback = sources.includes(activeProviderId) ? activeProviderId : 'all';
+        const fellBack = useSearchNavigationStore.getState().keepSearchSourceWithin(sources, fallback);
+        if (fellBack && submittedQuery.trim()) onSubmitSearch(fallback);
     }, [activeProviderId, isSearchOpen, onSubmitSearch, sources, submittedQuery]);
 
     useEffect(() => {
@@ -268,7 +269,11 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                             source={searchSourceTab}
                             kinds={kinds}
                             kind={searchKind}
-                            onSelectSource={source => { if (source === MUSIC_SQUARE_ID) openMusicSquare(); else onSubmitSearch(source); }}
+                            onSelectSource={source => {
+                                if (source === MUSIC_SQUARE_ID) {
+                                    openMusicSquareSearch();
+                                } else onSubmitSearch(source);
+                            }}
                             onSelectKind={kind => onSubmitSearch(searchSourceTab, kind)}
                         />
 

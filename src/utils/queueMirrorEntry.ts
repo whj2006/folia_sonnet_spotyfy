@@ -1,6 +1,7 @@
 import type { SongResult } from '../types';
 import { getPlaybackSongKey } from './appPlaybackGuards';
 import { getProviderSongMetadata, getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../services/onlineMusic/songMetadata';
+import { isSongSourceEnabled } from '../services/onlineMusic/songAvailability';
 import { omni } from '../services/onlineMusic/omni';
 
 // src/utils/queueMirrorEntry.ts
@@ -119,6 +120,7 @@ export type QueueMirrorEntry = {
      * 完备的，原生不认识这一家 —— 所以由这边取好地址放进来。
      */
     url?: string;
+    sourceDisabled?: true;
     liked: boolean;
     canLike: boolean;
 };
@@ -147,7 +149,8 @@ export const buildQueueMirrorEntry = (
 ): QueueMirrorEntry => {
     const identity = resolveLikeIdentity(song);
     const likeState = likeStateOf?.(song);
-    const url = omni.getNativeQueueAudioUrl(song);
+    const sourceDisabled = !isSongSourceEnabled(song);
+    const url = sourceDisabled ? null : omni.getNativeQueueAudioUrl(song);
     return {
         songKey: getPlaybackSongKey(song),
         title: song.name || '',
@@ -161,6 +164,7 @@ export const buildQueueMirrorEntry = (
         providerHash: identity.providerHash,
         providerAlbumAudioId: identity.providerAlbumAudioId,
         ...(url ? { url } : {}),
+        ...(sourceDisabled ? { sourceDisabled: true } : {}),
         liked: likeState?.liked ?? false,
         canLike: likeState?.canLike ?? false,
     };

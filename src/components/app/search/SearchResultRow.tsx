@@ -9,6 +9,7 @@ import { getSongTag, isSongUnavailable } from '../../../services/onlineMusic/son
 import { canResolveSongCatalogRef } from '../../../services/onlineMusic/catalogRefs';
 import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetadata';
 import { getPlaybackSourceRef } from '../../../utils/appPlaybackGuards';
+import { omni } from '../../../services/onlineMusic/omni';
 import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 import { MusicSquareDownloadButton } from '../musicSquare/MusicSquareDownloadButton';
 
@@ -51,10 +52,13 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
     const { t } = useTranslation();
     const source = getPlaybackSourceRef(track);
     const square = source.kind === 'online' && source.providerId === MUSIC_SQUARE_ID ? source.providerData : null;
-    const squareSource = square?.label;
+    const squareSource = typeof square?.label === 'string' && square.label.trim()
+        ? t('musicSquare.resultSource', { source: square.label }) : square ? t('musicSquare.title') : null;
     const squareBlocked = square?.playable === false;
     const isUnavailable = isSongUnavailable(track) || squareBlocked;
-    const tag = squareBlocked ? t('musicSquare.unplayable') : getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
+    const songTag = getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
+    const tag = squareBlocked ? t('musicSquare.unplayable') : songTag || (square?.preview === true ? t('musicSquare.preview') : '');
+    const resultSource = squareSource ?? (source.kind === 'online' ? omni.getProviderLabel(source.providerId) : null);
     const metadata = getProviderSongMetadata(track);
     const coverUrl = getSizedCoverUrl(metadata.coverUrl, 120);
     const artists = metadata.artists;
@@ -68,7 +72,7 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
     return (
         <div style={style}>
             <div
-                className={`search-row ${isUnavailable ? 'is-unavailable' : ''}`}
+                className={`search-row ${isUnavailable ? 'is-unavailable' : ''} ${resultSource ? 'has-source' : ''}`}
                 style={{ '--search-row-order': index } as React.CSSProperties}
             >
                 <span className="search-row-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
@@ -146,8 +150,10 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                                 </button>
                             </>
                         )}
-                        {typeof squareSource === 'string' && squareSource && <span className="shrink-0 truncate opacity-60">{squareSource}</span>}
                     </div>
+                    {resultSource && (
+                        <div className="search-row-source mt-1 truncate text-xs opacity-70" title={resultSource}>{resultSource}</div>
+                    )}
                 </div>
 
                 <span className="hidden shrink-0 font-mono text-xs opacity-40 sm:block">

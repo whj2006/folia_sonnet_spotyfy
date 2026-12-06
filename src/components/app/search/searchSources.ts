@@ -40,9 +40,10 @@ export const resolveSearchSources = ({
         .map(provider => provider.providerId);
     return [
         'all' as const,
-        ...(musicSquareRegistered && activeProviderId !== MUSIC_SQUARE_ID ? [MUSIC_SQUARE_ID] : []),
-        activeProviderId,
+        ...(providers.some(provider => provider.providerId === activeProviderId && activeProviderId !== MUSIC_SQUARE_ID)
+            ? [activeProviderId] : []),
         ...others,
+        ...(musicSquareRegistered ? [MUSIC_SQUARE_ID] : []),
         ...(hasLocalSongs ? ['local' as const] : []),
         'cloud' as const,
         ...(navidromeReady ? ['navidrome' as const] : []),
@@ -77,7 +78,7 @@ export const useSearchSources = (hasLocalSongs: boolean): { sources: SearchSourc
 
     return useMemo(() => {
         const providers = omni.getProviderSummaries();
-        const activeProviderId = resolveActiveProviderId(providers, storedProviderId);
+        const activeProviderId = resolveActiveProviderId(providers.filter(provider => provider.providerId !== MUSIC_SQUARE_ID), storedProviderId);
         return {
             activeProviderId,
             sources: resolveSearchSources({
@@ -85,7 +86,7 @@ export const useSearchSources = (hasLocalSongs: boolean): { sources: SearchSourc
                 activeProviderId,
                 hasLocalSongs,
                 navidromeReady,
-                bilibiliReady: isBilibiliAvailable(),
+                bilibiliReady: isBilibiliAvailable() && providers.some(provider => provider.providerId === 'bilibili'),
                 musicSquareRegistered: providers.some(provider => provider.providerId === MUSIC_SQUARE_ID),
             }),
         };

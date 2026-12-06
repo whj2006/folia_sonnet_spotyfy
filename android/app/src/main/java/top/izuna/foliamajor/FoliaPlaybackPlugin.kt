@@ -283,6 +283,14 @@ class FoliaPlaybackPlugin : Plugin() {
         val intent = Intent(activity, FoliaPlaybackService::class.java)
         intent.setAction(FoliaPlaybackService.ACTION_UPDATE_QUEUE_MIRROR)
         val queueJson = call.getString("queueJson")
+        val disabledSourceIds = call.getString("disabledSourceIdsJson")
+        if (disabledSourceIds != null) {
+            FoliaPlaybackService.updateOnlineSourcePolicy(activity, disabledSourceIds)
+            if (queueJson == null) {
+                call.resolve()
+                return
+            }
+        }
         val index = call.getInt("index")
         if (queueJson != null) {
             FoliaPlaybackService.stageQueueMirror(queueJson, index ?: -1)

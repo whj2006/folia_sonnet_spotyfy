@@ -983,7 +983,7 @@ export function useLibraryPlaybackController({
                             if (bestMatch.source === 'netease' || (bestMatch.source === 'amll' && bestMatch.matchedLyricsProviderPlatform === 'ncm')) {
                                 newMatchData.matchedSongId = bestMatch.id as number;
                                 try {
-                                    const nSong = await omni.getSongDetail('netease', bestMatch.id);
+                                    const nSong = await omni.getSongDetail('netease', bestMatch.id, 'match');
                                     if (nSong) {
                                         const metadata = getProviderSongMetadata(nSong, 'netease');
                                         newMatchData.matchedArtists = metadata.artists.map(artist => artist.name).join(', ');
@@ -1005,11 +1005,11 @@ export function useLibraryPlaybackController({
 
                     if (!isAutoMatched) {
                         const searchQuery = `${navidromeSong.name} ${artistName}`.trim();
-                        const searchPage = await omni.searchProviderSongs('netease', searchQuery, { limit: 1, offset: 0 });
+                        const searchPage = await omni.searchProviderSongs('netease', searchQuery, { limit: 1, offset: 0 }, undefined, 'match');
 
                         if (searchPage?.items?.length) {
                             const matchedSong = searchPage.items[0];
-                            const lyricResult = await omni.getLyrics(matchedSong);
+                            const lyricResult = await omni.getLyrics(matchedSong, { purpose: 'match' });
                             nextLyrics = lyricResult?.lyrics || null;
                             (navidromeSong as NavidromeSong & { matchedIsPureMusic?: boolean; }).matchedIsPureMusic = lyricResult?.isPureMusic || false;
                             if (nextLyrics || lyricResult?.isPureMusic) {

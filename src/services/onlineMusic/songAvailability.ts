@@ -1,3 +1,5 @@
+import i18n from '../../i18n/config';
+import { getOnlineSourceMode } from '../../stores/useOnlineSourceSettingsStore';
 import type { SongResult, UnifiedSong } from '../../types';
 import type { ProviderSongAvailability, ProviderSongReplacement } from '../../types/onlineMusic';
 import { getOnlineMusicProviderForSong } from './providerRegistry';
@@ -8,9 +10,19 @@ import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
 const PLAYABLE: ProviderSongAvailability = { state: 'playable' };
 const UNKNOWN: ProviderSongAvailability = { state: 'unknown' };
 
+/** Disabled online sources stay in the library but cannot be played. */
+export const isSongSourceEnabled = (song: SongResult): boolean => {
+    const source = getPlaybackSourceRef(song);
+    return source.kind !== 'online' || getOnlineSourceMode(source.providerId) === 'enabled';
+};
+
 // Resolves provider-owned availability without exposing provider-specific fields to UI code.
 export const getSongAvailability = (song: SongResult): ProviderSongAvailability => {
-    if (getPlaybackSourceRef(song).kind !== 'online') return PLAYABLE;
+    const source = getPlaybackSourceRef(song);
+    if (source.kind !== 'online') return PLAYABLE;
+    if (!isSongSourceEnabled(song)) {
+        return { state: 'unavailable', label: i18n.t('sourceSettings.unavailable') };
+    }
 
     const provider = getOnlineMusicProviderForSong(song);
     return provider?.playback?.getAvailability?.(song) || UNKNOWN;

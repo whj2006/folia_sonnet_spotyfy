@@ -964,7 +964,7 @@ export default {
                 "description": "Show or hide the lightbulb in the top-right corner on touch devices"
             },
             "open-music-square": {
-                "title": "MusicSquare",
+                "title": "Music Sanctuary",
                 "description": "Choose music sources and search"
             },
             "search-current": {
@@ -1102,6 +1102,14 @@ export default {
             "settings-local-lyric-format-order": {
                 "title": "Local lyric file format priority",
                 "description": "Choose which format wins when a track has several lyric files"
+            },
+            "source-mode": {
+                "title": "Change music source mode",
+                "description": "Enter a source and mode, for example musicsquare enabled"
+            },
+            "settings-source-modes": {
+                "title": "Music sources",
+                "description": "Open music source settings"
             },
             "settings-integration": {
                 "title": "Integration settings",
@@ -3256,14 +3264,30 @@ export default {
         "unconfirmed": "Sent, but not confirmed yet. Open this again later to check.",
         "saveFailed": "Couldn't save. Your choices are still here, so you can try again."
     },
+    "sourceSettings": {
+        "usage": "Source modes",
+        "help": "Enable a source to use its features. Matching-only hides search and sign-in while keeping cross-source lyric or track matching. Disabled sources stay listed in saved playlists.",
+        "enabled": "Enabled",
+        "matching": "Matching only",
+        "disabled": "Disabled",
+        "search": "Search",
+        "playback": "Playback",
+        "lyrics": "Lyrics",
+        "login": "Sign-in",
+        "library": "Account playlists",
+        "unavailable": "Source is disabled"
+    },
     "musicSquare": {
-        "title": "MusicSquare",
-        "open": "Open MusicSquare search",
-        "search": "Search MusicSquare",
+        "resultSource": "Music Sanctuary · {{source}}",
+        "useDirect": "Use built-in sources",
+        "preview": "Preview",
+        "title": "Music Sanctuary",
+        "open": "Open Music Sanctuary search",
+        "search": "Search Music Sanctuary",
         "server": "Server address",
         "serverHelp": "Connect a musicdl service to choose sources here.",
         "connect": "Connect",
-        "connectionFailed": "Could not reach MusicSquare. Check the address and network.",
+        "connectionFailed": "Could not reach Music Sanctuary. Check the address and network.",
         "sources": "{{selected}} of {{total}} sources selected",
         "clear": "Clear selection",
         "download": "Download audio",
@@ -4097,6 +4121,7 @@ export default {
         "settingsPageStorage": "Storage & backup",
         "settingsPageDesktop": "Desktop",
         "settingsPageGraphics": "Motion & performance",
+        "settingsPageSources": "Sources",
         "settingsPageMods": "Mods",
         "settingsPageDeveloper": "Developer",
         "settingsHeadingTheme": "Theme",

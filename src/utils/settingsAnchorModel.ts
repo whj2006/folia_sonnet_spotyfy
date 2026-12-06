@@ -40,6 +40,8 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     rememberHomeCardPosition: { section: 'home' },
     gridViewCardSettings: { section: 'home' },
 
+    sourceModes: { section: 'sources' },
+
     // pages/LyricsPage
     localLyricFormatOrder: { section: 'lyrics' },
 

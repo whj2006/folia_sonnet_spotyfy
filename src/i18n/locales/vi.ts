@@ -1099,6 +1099,18 @@ export default {
                 "title": "Độ ưu tiên định dạng tệp lời nội bộ",
                 "description": "Chọn định dạng ưu tiên khi bài hát có nhiều tệp lời"
             },
+            "open-music-square": {
+                "title": "Thánh địa âm nhạc",
+                "description": "Chọn nguồn nhạc và tìm kiếm"
+            },
+            "settings-source-modes": {
+                "title": "Cài đặt nguồn nhạc",
+                "description": "Mở cài đặt nguồn nhạc"
+            },
+            "source-mode": {
+                "title": "Đổi chế độ nguồn nhạc",
+                "description": "Nhập nguồn và chế độ, ví dụ musicsquare enabled"
+            },
             "settings-integration": {
                 "title": "Cài đặt tích hợp",
                 "description": "Mở cài đặt Stage, Đang phát và Navidrome"
@@ -4069,6 +4081,7 @@ export default {
         "settingsPageStorage": "Lưu trữ & Sao lưu",
         "settingsPageDesktop": "Ứng dụng máy tính",
         "settingsPageGraphics": "Hoạt họa & Hiệu năng",
+        "settingsPageSources": "Nguồn nhạc",
         "settingsPageMods": "Quản lý Mod",
         "settingsPageDeveloper": "Dành cho nhà phát triển",
         "settingsHeadingTheme": "Chủ đề",
@@ -7285,6 +7298,36 @@ export default {
         "restored": "Đã khôi phục ảnh bìa tự động",
         "failed": "Chưa đặt được ảnh bìa: {{error}}",
         "notImage": "Tệp đó không phải ảnh mà Folia đọc được"
+    },
+    "sourceSettings": {
+        "usage": "Chế độ nguồn nhạc",
+        "help": "Chế độ chỉ đối chiếu giữ lại chức năng tìm lời hoặc thông tin bài hát, đồng thời ẩn tìm kiếm và đăng nhập. Các bài hát đã lưu vẫn được giữ lại khi nguồn bị tắt.",
+        "enabled": "Bật",
+        "matching": "Chỉ đối chiếu",
+        "disabled": "Tắt",
+        "search": "Tìm kiếm",
+        "playback": "Phát nhạc",
+        "lyrics": "Lời bài hát",
+        "login": "Đăng nhập",
+        "library": "Danh sách phát cá nhân",
+        "unavailable": "Nguồn nhạc chưa bật"
+    },
+    "musicSquare": {
+        "title": "Thánh địa âm nhạc",
+        "resultSource": "Thánh địa âm nhạc · {{source}}",
+        "useDirect": "Dùng nguồn tích hợp",
+        "preview": "Nghe thử",
+        "open": "Mở tìm kiếm Thánh địa âm nhạc",
+        "search": "Tìm trong Thánh địa âm nhạc",
+        "sources": "Nguồn nhạc ({{selected}}/{{total}})",
+        "server": "Địa chỉ máy chủ",
+        "serverHelp": "Nhập địa chỉ máy chủ nguồn nhạc của bạn.",
+        "connect": "Kết nối",
+        "connectionFailed": "Không thể kết nối. Hãy kiểm tra địa chỉ và mạng.",
+        "clear": "Bỏ chọn",
+        "unplayable": "Không thể phát",
+        "download": "Tải bài hát",
+        "downloadFailed": "Không thể tải bài hát"
     },
     "navidrome": {
         "title": "Navi",

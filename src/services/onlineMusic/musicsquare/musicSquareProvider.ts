@@ -3,6 +3,7 @@ import { OnlineProviderError, type OnlineMusicProvider } from '../../../types/on
 import { useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
 import { proxyNativeRemoteAudioUrl } from '../../nativeRemoteAudio';
 import { isMusicSquareTrackId, musicSquareMediaUrl, musicSquareRequest, musicSquareServer } from './musicSquareTransport';
+import { DIRECT_MUSIC_SQUARE_SOURCES, getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from './musicSquareDirect';
 import { MUSIC_SQUARE_ID } from './musicSquareContract';
 
 // 音乐广场的曲目按正常在线歌曲进入 Folia 队列、播放器与歌词流程。
@@ -29,10 +30,9 @@ const normalize = (raw: unknown, server: string): UnifiedSong => {
 
 export const musicSquareProvider: OnlineMusicProvider = {
     id: 'musicsquare',
-    displayName: '音乐广场',
+    displayName: '音乐圣地',
     shortNameKey: 'musicSquare.title',
-    mark: { letter: '广', color: '#596c8e' },
-    getAvailability: () => ({ configured: Boolean(musicSquareServer()) }),
+    mark: { letter: '圣', color: '#596c8e' },
     capabilities: {
         search: true, playback: true, lyrics: false, auth: false, userLibrary: false,
         playlists: false, albums: false, artists: false, recommendations: false, mutations: false, wordByWordLyrics: false,
@@ -41,9 +41,11 @@ export const musicSquareProvider: OnlineMusicProvider = {
     search: {
         async searchSongs(query, limit, offset) {
             const { server, sourceIds } = useMusicSquareSettingsStore.getState();
-            if (!server || !sourceIds?.length || !query.trim()) return { items: [], hasMore: false, nextOffset: offset };
+            const selected = sourceIds ?? (server ? [] : DIRECT_MUSIC_SQUARE_SOURCES.filter(source => source.preferred).map(source => source.id));
+            if (!selected.length || !query.trim()) return { items: [], hasMore: false, nextOffset: offset };
+            if (!server) return searchDirectMusicSquare(query.trim(), limit, offset, selected);
             const params = new URLSearchParams({ q: query.trim(), limit: String(limit), offset: String(offset) });
-            sourceIds.forEach(id => params.append('source', id));
+            selected.forEach(id => params.append('source', id));
             const data = await musicSquareRequest(server, 'search', params) as { tracks?: unknown; total?: unknown } | null;
             if (!Array.isArray(data?.tracks)) throw new OnlineProviderError('invalid-response', 'Invalid MusicSquare page', MUSIC_SQUARE_ID);
             const items = data.tracks.map((row: unknown) => normalize(row, server));
@@ -54,7 +56,7 @@ export const musicSquareProvider: OnlineMusicProvider = {
     },
     playback: {
         audioResolvedByWeb: true,
-        getNativeQueueAudioUrl: song => musicSquareMediaUrl(song, 'audio'),
+        getNativeQueueAudioUrl: song => getDirectMusicSquareAudio(song) ?? musicSquareMediaUrl(song, 'audio'),
         getDownloadUrl: song => musicSquareMediaUrl(song, 'download'),
         getAvailability(song) {
             return song.sourceRef?.kind === 'online' && song.sourceRef.providerData?.playable === false
@@ -62,14 +64,21 @@ export const musicSquareProvider: OnlineMusicProvider = {
         },
         async getSongDetail(id) {
             const server = musicSquareServer();
-            if (!server || !isMusicSquareTrackId(String(id))) return null;
+            if (!isMusicSquareTrackId(String(id))) return getDirectMusicSquareSong(String(id));
+            if (!server) return null;
             return normalize(await musicSquareRequest(server, `track/${id}`), server);
         },
         async getAudioSource(song) {
-            const url = musicSquareMediaUrl(song, 'audio');
+            let direct = getDirectMusicSquareAudio(song);
+            if (!direct && song.sourceRef?.kind === 'online' && /^itunes-\d{1,20}$/.test(song.sourceRef.mediaId)) {
+                const restored = await getDirectMusicSquareSong(song.sourceRef.mediaId);
+                direct = restored ? getDirectMusicSquareAudio(restored) : null;
+            }
+            const url = direct ?? musicSquareMediaUrl(song, 'audio');
             if (!url) return null;
-            const preview = song.sourceRef?.kind === 'online' && song.sourceRef.providerData?.preview === true;
-            return { url: await proxyNativeRemoteAudioUrl(url, { allowAnyHost: true }), quality: 'standard', fetchedAt: Date.now(), preview };
+            const preview = song.sourceRef?.kind === 'online' && (song.sourceRef.providerData?.preview === true
+                || /^itunes-\d{1,20}$/.test(song.sourceRef.mediaId));
+            return { url: direct ?? await proxyNativeRemoteAudioUrl(url, { allowAnyHost: true }), quality: 'standard', fetchedAt: Date.now(), preview };
         },
     },
 };

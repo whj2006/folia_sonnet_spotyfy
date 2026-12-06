@@ -1,3 +1,4 @@
+import { PlayerState } from '../../../../types';
 import { useEffect, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { getFromCache, getLocalSongs } from '../../../../services/db';
@@ -13,7 +14,8 @@ import { getPlaybackSongKey, isStagePlaybackSong, normalizePlaybackSongSource } 
 import type { LyricData, SongResult, StatusMessage } from '../../../../types';
 import type { AudioQualityPreference, MediaId } from '../../../../types/onlineMusic';
 import { setStatusMessage as setStatusMsg } from '../../../../stores/useStatusMessageStore';
-import { setPlayQueue, usePlaybackStore } from '../../../../stores/usePlaybackStore';
+import { isSongSourceEnabled } from '../../../../services/onlineMusic/songAvailability';
+import { setPlayQueue, setPlayerState, usePlaybackStore } from '../../../../stores/usePlaybackStore';
 import { askedSongKeyRef, keepSongsOfProvidersStanding, makeSongCurrent, playRequestsSoFar, providerDropsSoFar, startRestore } from '../currentSong';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { isRestoredSongPlayable } from '../playableSong';
@@ -308,14 +310,15 @@ export function useSessionRestoreController({
                 // 整段会话作废太过分，队列本来就在手里。
                 if (!isRestoredSongPlayable(lastSong)) {
                     const fallback = lastQueue?.find(song => isRestoredSongPlayable(song));
-                    if (!fallback) {
+                    if (fallback) {
+                        lastSong = fallback;
+                        nativeResumeSec = nativeResumeDurationSec = 0;
+                    } else if (isSongSourceEnabled(lastSong)) {
                         reportStage = '当前曲不可播';
                         return;
                     }
-                    lastSong = fallback;
-                    nativeResumeSec = nativeResumeDurationSec = 0;
                 }
-                lastQueue = lastQueue?.filter(song => isRestoredSongPlayable(song)) ?? null;
+                lastQueue = lastQueue?.filter(song => !isSongSourceEnabled(song) || isRestoredSongPlayable(song)) ?? null;
 
                 const containsLocalSnapshot = [lastSong, ...(lastQueue || [])].some(song => (
                     Boolean((song as any).isLocal)
@@ -402,7 +405,7 @@ export function useSessionRestoreController({
                     void savePlaybackPosition(lastSong, resumePosition, resumeDurationSec).catch(() => undefined);
                 }
 
-                if (lastSong.sourceRef?.kind === 'online' && lastSong.sourceRef.providerId) {
+                if (isSongSourceEnabled(lastSong) && lastSong.sourceRef?.kind === 'online' && lastSong.sourceRef.providerId) {
                     const currentActiveProviderId = useOnlineProviderAccountStore.getState().activeProviderId;
                     if (currentActiveProviderId !== lastSong.sourceRef.providerId) {
                         console.log(`[Session] Aligning active provider to restored song provider: ${lastSong.sourceRef.providerId}`);
@@ -411,7 +414,8 @@ export function useSessionRestoreController({
                 }
                 makeSongCurrent(lastSong);
                 const restoreStands = startRestore();
-                const stillWanted = () => restoreStands() && noNewPlay();
+                const restoredSong = lastSong;
+                const stillWanted = () => restoreStands() && noNewPlay() && isSongSourceEnabled(restoredSong);
                 const rememberedQueue = lastQueue && lastQueue.length > 0 ? lastQueue : [lastSong];
                 if (rewritten()) {
                     // Saved again now that a song is current: the replacement's own save found none, so it kept nothing.
@@ -423,6 +427,12 @@ export function useSessionRestoreController({
                     // 队列是从原生快照重建的：WebView 的库刚才没读到它，现在补写一份，
                     // 下次不必再绕原生。
                     if (queueFromNative) void persistLastPlaybackCache(lastSong, rememberedQueue);
+                }
+
+                if (!isSongSourceEnabled(lastSong)) {
+                    setPlayerState(PlayerState.PAUSED);
+                    reportStage = '音源未启用，保留队列';
+                    return;
                 }
 
                 // Read at restore time rather than subscribed: this effect runs once, and the
@@ -473,6 +483,11 @@ export function useSessionRestoreController({
 
                 // A song was asked for meanwhile, another one or this same one: the intent to play
                 // and what is fetched next are that play's.
+                if (!isSongSourceEnabled(restoredSong) && restoreStands() && noNewPlay()) {
+                    shouldAutoPlayRef.current = false;
+                    setPlayerState(PlayerState.PAUSED);
+                    return;
+                }
                 if (outcome === 'stale' || !stillWanted() || askedSongKeyRef.current !== getPlaybackSongKey(lastSong)) return;
                 if (outcome === 'failed') {
                     // No source ever landed (the restore failed, or threw), so the intent was never

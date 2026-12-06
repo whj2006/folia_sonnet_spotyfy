@@ -34,6 +34,7 @@ data class NativeQueueEntry(
     val album: String,
     val coverUrl: String,
     val durationSec: Double,
+    val sourceDisabled: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("songKey", songKey)
@@ -58,6 +59,7 @@ data class NativeQueueEntry(
         put("artworkUrl", coverUrl)
         put("durationSec", durationSec)
         put("durationMs", Math.round(durationSec * 1000))
+        if (sourceDisabled) put("sourceDisabled", true)
     }
 
     companion object {
@@ -84,6 +86,7 @@ data class NativeQueueEntry(
             coverUrl = firstNonEmpty(o, "coverUrl", "artworkUrl"),
             durationSec = if (o.has("durationSec")) o.optDouble("durationSec", 0.0)
             else o.optLong("durationMs", 0L) / 1000.0,
+            sourceDisabled = o.optBoolean("sourceDisabled"),
         )
 
         /** 第一个非空字段：两套字段名里谁有值用谁。 */
@@ -230,7 +233,7 @@ class NativePlayQueue {    private val entries = mutableListOf<NativeQueueEntry>
      */
     fun onFinished(): NativeQueueEntry? {
         val cur = current() ?: return null
-        if (loopMode == NativeLoopMode.ONE) return cur
+        if (loopMode == NativeLoopMode.ONE && !cur.sourceDisabled) return cur
         val next = pickNext(direction = +1) ?: return null
         index = next
         return entries[next]
@@ -243,7 +246,7 @@ class NativePlayQueue {    private val entries = mutableListOf<NativeQueueEntry>
      * 会推进下标。提前问一句得有个不动状态机的问法，否则问一次就等于切了一首。
      */
     fun peekNext(): NativeQueueEntry? {
-        if (loopMode == NativeLoopMode.ONE) return current()
+        if (loopMode == NativeLoopMode.ONE) return current()?.takeUnless { it.sourceDisabled }
         val next = pickNext(direction = +1) ?: return null
         return entries.getOrNull(next)
     }
@@ -254,7 +257,7 @@ class NativePlayQueue {    private val entries = mutableListOf<NativeQueueEntry>
      */
     fun onSkip(direction: Int): NativeQueueEntry? {
         if (entries.isEmpty()) return null
-        val next = pickNext(direction) ?: return current()
+        val next = pickNext(direction) ?: return current()?.takeUnless { it.sourceDisabled }
         index = next
         return entries[next]
     }
@@ -262,21 +265,20 @@ class NativePlayQueue {    private val entries = mutableListOf<NativeQueueEntry>
     /** 下一首 / 上一首该落在哪一格；顺序播放越过边界回 null。 */
     private fun pickNext(direction: Int): Int? {
         if (entries.isEmpty()) return null
-        if (entries.size == 1) return if (loopMode == NativeLoopMode.OFF && direction > 0) null else 0
+        if (entries.size == 1) {
+            return if (entries[0].sourceDisabled || (loopMode == NativeLoopMode.OFF && direction > 0)) null else 0
+        }
         if (shuffle && direction > 0) {
-            // 随机不重复当前那一格；只有一首时上面已经返回，这里 size >= 2。
-            var candidate = index
-            while (candidate == index) {
-                candidate = (0 until entries.size).random()
-            }
-            return candidate
+            // 随机不重复当前那一格，也不选已停用的音源。
+            return entries.indices.filter { it != index && !entries[it].sourceDisabled }.randomOrNull()
         }
-        val target = index + direction
-        return when {
-            target < 0 -> if (loopMode == NativeLoopMode.OFF) null else entries.size - 1
-            target >= entries.size -> if (loopMode == NativeLoopMode.OFF) null else 0
-            else -> target
+        for (step in 1..entries.size) {
+            val target = index + step * direction
+            if (target !in entries.indices && loopMode == NativeLoopMode.OFF) return null
+            val wrapped = Math.floorMod(target, entries.size)
+            if (!entries[wrapped].sourceDisabled) return wrapped
         }
+        return null
     }
 
     /** 给前台渲染用的快照。前台按它整体重画，不做增量推断。 */

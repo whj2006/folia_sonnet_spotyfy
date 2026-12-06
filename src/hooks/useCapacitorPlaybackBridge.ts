@@ -7,6 +7,7 @@ import { getPlaybackSongKey } from '../utils/appPlaybackGuards';
 import { nativePlaybackEngine } from '../services/playbackEngine/nativePlaybackEngine';
 import { applyNativeLikeOverrides, omni, type NativeLikeOverrideInput } from '../services/onlineMusic/omni';
 import { useOnlineProviderAccountStore } from '../stores/useOnlineProviderAccountStore';
+import { useOnlineSourceSettingsStore } from '../stores/useOnlineSourceSettingsStore';
 import { useMusicSquareSettingsStore } from '../stores/useMusicSquareSettingsStore';
 import { buildQueueMirrorEntries, getMirrorDurationMs, resolveLikeIdentity } from '../utils/queueMirrorEntry';
 import type { NativeQueueState } from '../services/nativeQueueBridge';
@@ -79,7 +80,7 @@ interface FoliaPlaybackPlugin {
    * 推**全量队列**（每条带平台身份，不带地址 —— 地址由原生平台网关按需解析，
    * 也有预取缓存），index 是当前歌的下标。队列本体只在队列真的变了时才推。
    */
-  setQueueMirror(options: { queueJson: string; index: number }): Promise<void>;
+  setQueueMirror(options: { queueJson?: string; index?: number; disabledSourceIdsJson?: string }): Promise<void>;
   /** 队列没变、只是换了一首正播的：轻量推游标，不过大 JSON。 */
   setQueueMirrorIndex(options: { index: number }): Promise<void>;
   /**
@@ -436,6 +437,12 @@ export const useCapacitorPlaybackBridge = ({
     );
     const mirrorSourceRef = React.useRef({ queue, likeStateOf, currentSong });
     const musicSquareServer = useMusicSquareSettingsStore(state => state.server);
+    const sourceModes = useOnlineSourceSettingsStore(state => state.modes);
+    React.useEffect(() => {
+        if (!enabled) return;
+        // The current native track can outlive an empty queue or the system-media notification.
+        void FoliaPlayback.setQueueMirror({ disabledSourceIdsJson: JSON.stringify(Object.keys(sourceModes)) }).catch(() => undefined);
+    }, [enabled, sourceModes]);
     mirrorSourceRef.current = { queue, likeStateOf, currentSong };
     React.useEffect(() => {
         if (!publishes || reconciling || isNativePlaybackReconciling()) return;
@@ -450,7 +457,7 @@ export const useCapacitorPlaybackBridge = ({
         void FoliaPlayback.setQueueMirror({ queueJson: JSON.stringify(entries), index });
     // likeSignal 不进依赖数组的「语义」，只当「红心状态变了」的触发器用。
     // eslint 层面它确实被 effect 体间接读到，所以照实列上。
-    }, [publishes, queue, likeSignal, musicSquareServer, reconciling]);
+    }, [publishes, queue, likeSignal, musicSquareServer, sourceModes, reconciling]);
 
     // 游标：队列没变、换了一首正播的。几百 KB 的全量 JSON 不跟着切歌过桥。
     React.useEffect(() => {

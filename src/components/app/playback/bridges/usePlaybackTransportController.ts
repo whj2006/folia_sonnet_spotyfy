@@ -5,6 +5,7 @@ import { setStatusMessage as setStatusMsg } from '../../../../stores/useStatusMe
 import { setPlayerState } from '../../../../stores/usePlaybackStore';
 import { useTranslation } from 'react-i18next';
 import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
+import { isSongSourceEnabled } from '../../../../services/onlineMusic/songAvailability';
 import { omni } from '../../../../services/onlineMusic/omni';
 import { currentTime } from '../../../../stores/motionSignals';
 import { markProgrammaticPause, playbackFade, type PlaybackFadeSettleReason } from '../../../../services/playbackFade';
@@ -91,6 +92,12 @@ export function usePlaybackTransportController({
         if (isNowPlayingStageActive) {
             return;
         }
+        const shownSong = usePlaybackStore.getState().currentSong;
+        const sourceEnabled = () => !shownSong || isSongSourceEnabled(shownSong);
+        if (!sourceEnabled()) {
+            setStatusMsg({ type: 'error', text: t('sourceSettings.unavailable') });
+            return;
+        }
         const revision = ++transportRevision.current;
         wantsPlayback.current = true;
 
@@ -120,7 +127,7 @@ export function usePlaybackTransportController({
             try {
                 await nativePlaybackEngine.play();
                 if (
-                    revision !== transportRevision.current
+                    revision !== transportRevision.current || !sourceEnabled()
                     || nativePlaybackEngine.playIntentGeneration() !== playIntentGeneration + 1
                     || nativePlaybackEngine.sourceGeneration() !== sourceGeneration
                 ) return;
@@ -134,7 +141,6 @@ export function usePlaybackTransportController({
 
         // The song on screen is the external player's but nothing is loaded there yet (a session
         // restore leaves it paused): start it through the play path, which knows the queue.
-        const shownSong = usePlaybackStore.getState().currentSong;
         if (shownSong && omni.canPlayExternally(shownSong)) {
             startExternalSong?.();
             return;
@@ -170,10 +176,10 @@ export function usePlaybackTransportController({
         // stale PLAYING event once a caller has already observed PAUSED.
         const source = usePlaybackStore.getState().audioSrc;
         const isSameSource = () => audioRef.current === audio && usePlaybackStore.getState().audioSrc === source;
-        const isCurrent = () => revision === transportRevision.current && isSameSource();
+        const isCurrent = () => revision === transportRevision.current && isSameSource() && sourceEnabled();
         // A pending refresh can still supply the source after a pause. Its autoplay
         // decision follows the latest transport intent, including a later resume.
-        const shouldAutoplay = () => wantsPlayback.current && isSameSource();
+        const shouldAutoplay = () => wantsPlayback.current && isSameSource() && sourceEnabled();
 
         setupAudioAnalyzer();
         if (audioContextRef.current && audioContextRef.current.state === 'suspended') {
@@ -212,7 +218,11 @@ export function usePlaybackTransportController({
             : null;
         try {
             await audio.play();
-            if (!isCurrent()) { playbackFade.abortFadeIn(fadeToken); return; }
+            if (!isCurrent()) {
+                playbackFade.abortFadeIn(fadeToken);
+                if (isSameSource() && !sourceEnabled()) audio.pause();
+                return;
+            }
             playbackFade.runFadeIn(fadeToken);
             setPlayerState(PlayerState.PLAYING);
         } catch (error) {

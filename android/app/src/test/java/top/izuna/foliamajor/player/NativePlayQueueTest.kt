@@ -45,6 +45,29 @@ class NativePlayQueueTest {
         assertEquals("b", q.onSkip(+1)?.songKey)
     }
 
+    @Test
+    fun `停用音源留在队列里但下一首跳过它`() {
+        val q = NativePlayQueue().apply {
+            replace(listOf(entry("a"), entry("off").copy(sourceDisabled = true), entry("b")), 0)
+        }
+        assertEquals("b", q.peekNext()?.songKey)
+        assertEquals("b", q.onFinished()?.songKey)
+        assertEquals("a", q.onSkip(-1)?.songKey)
+        assertEquals(listOf("a", "off", "b"), q.all().map { it.songKey })
+    }
+
+    @Test
+    fun `队列所有音源停用时随机和循环都不会播放`() {
+        val q = NativePlayQueue().apply {
+            replace(listOf(entry("a").copy(sourceDisabled = true), entry("b").copy(sourceDisabled = true)), 0)
+            setLoopMode(NativeLoopMode.ONE)
+            setShuffle(true)
+        }
+        assertNull(q.peekNext())
+        assertNull(q.onFinished())
+        assertNull(q.onSkip(+1))
+    }
+
     // ---------- 列表循环 ----------
 
     @Test

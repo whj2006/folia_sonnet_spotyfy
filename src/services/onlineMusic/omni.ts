@@ -1,3 +1,5 @@
+import { MUSIC_SQUARE_ID } from './musicsquare/musicSquareContract';
+import { getOnlineSourceMode, useOnlineSourceSettingsStore, type OnlineSourceMode } from '../../stores/useOnlineSourceSettingsStore';
 import { DEFAULT_PERSONAL_FM_CATALOG } from './fmModes';
 import type { PersonalFmCatalog } from '../../types/personalFm';
 import type { SongResult, UnifiedSong } from '../../types';
@@ -65,6 +67,9 @@ import {
     canPlaySongExternally,
     getOnlineMusicProvider,
     getOnlineMusicProviderForSong,
+    getOnlineMusicProviderForMatching,
+    getRegisteredOnlineMusicProvider,
+    canUseOnlineSourceForMatching,
     getOnlineMusicProviderRegistryVersion,
     listOnlineMusicProviders,
     providerSupports,
@@ -154,11 +159,16 @@ const noteAudioSourceLevel = (url: string, handedOut: HandedOutAudioSource): voi
 
 const activeProviderId = (): OmniProviderId => {
     const storedProviderId = useOnlineProviderAccountStore.getState().activeProviderId;
-    // A persisted selection can outlive its provider when switching builds or branches.
-    return getOnlineMusicProvider(storedProviderId) ? storedProviderId : DEFAULT_ONLINE_PROVIDER_ID;
+    if (storedProviderId !== MUSIC_SQUARE_ID && getOnlineMusicProvider(storedProviderId)) return storedProviderId;
+    if (getOnlineMusicProvider(DEFAULT_ONLINE_PROVIDER_ID)) return DEFAULT_ONLINE_PROVIDER_ID;
+    return listOnlineMusicProviders().find(provider => provider.id !== MUSIC_SQUARE_ID
+        && provider.getAvailability?.().configured !== false)?.id ?? DEFAULT_ONLINE_PROVIDER_ID;
 };
 
-const activeProvider = () => requireOnlineMusicProvider(activeProviderId());
+const NO_CAPABILITIES: OmniProviderCapabilities = {
+    search: false, playback: false, lyrics: false, auth: false, userLibrary: false,
+    playlists: false, albums: false, artists: false, recommendations: false, mutations: false, wordByWordLyrics: false,
+};
 
 /** A provider has recommendation preferences when it declares the capability and can both read and save them. */
 const hasRecommendationPreferences = (provider: OnlineMusicProvider | null | undefined): provider is OnlineMusicProvider => (
@@ -563,6 +573,24 @@ export const omni = {
         return getOnlineMusicProviderRegistryVersion();
     },
 
+    getSourceSettings() {
+        return listOnlineMusicProviders(true).map(provider => ({
+            id: provider.id,
+            name: provider.displayName,
+            nameKey: provider.shortNameKey,
+            capabilities: provider.capabilities,
+            mode: getOnlineSourceMode(provider.id),
+            matchingAvailable: canUseOnlineSourceForMatching(provider.id),
+        }));
+    },
+
+    setSourceMode(id: OmniProviderId, mode: OnlineSourceMode): boolean {
+        if (!listOnlineMusicProviders(true).some(provider => provider.id === id)) return false;
+        if (mode === 'matching' && !canUseOnlineSourceForMatching(id)) return false;
+        useOnlineSourceSettingsStore.getState().setMode(id, mode);
+        return true;
+    },
+
     getProviderSummaries(): OmniProviderSummary[] {
         const accounts = useOnlineProviderAccountStore.getState().accounts;
         return listOnlineMusicProviders().map(provider => {
@@ -616,19 +644,19 @@ export const omni = {
     },
 
     getActiveCapabilities(): OmniProviderCapabilities {
-        return activeProvider().capabilities;
+        return getOnlineMusicProvider(activeProviderId())?.capabilities ?? NO_CAPABILITIES;
     },
 
     getProviderCapabilities(providerId: OmniProviderId): OmniProviderCapabilities {
-        return requireOnlineMusicProvider(providerId).capabilities;
+        return getOnlineMusicProvider(providerId)?.capabilities ?? NO_CAPABILITIES;
     },
 
     supportsDailySongs(providerId: OmniProviderId): boolean {
-        return typeof requireOnlineMusicProvider(providerId).recommendations?.getDailySongs === 'function';
+        return typeof getOnlineMusicProvider(providerId)?.recommendations?.getDailySongs === 'function';
     },
 
     getProviderLabel(providerId: OmniProviderId): string {
-        const provider = getOnlineMusicProvider(providerId);
+        const provider = getRegisteredOnlineMusicProvider(providerId);
         return provider?.shortName || provider?.displayName || providerId;
     },
 
@@ -646,9 +674,10 @@ export const omni = {
         query: string,
         page: PageInput,
         context?: ProviderSearchContext,
+        purpose: 'search' | 'match' = 'search',
     ): Promise<OmniPage<UnifiedSong>> {
-        const provider = requireOnlineMusicProvider(providerId);
-        if (!providerSupports(provider, 'search') || !provider.search) return emptyPage(page.offset);
+        const provider = purpose === 'match' ? getOnlineMusicProviderForMatching(providerId) : getOnlineMusicProvider(providerId);
+        if (!provider || !providerSupports(provider, 'search') || !provider.search) return emptyPage(page.offset);
         return searchWith(provider.search, query, page, context);
     },
 
@@ -1167,8 +1196,9 @@ export const omni = {
         return explore?.songsShownAs ? songs => explore.songsShownAs!(songs) : null;
     },
 
-    async getSongDetail(providerId: OmniProviderId, id: MediaId): Promise<UnifiedSong | null> {
-        return requireOnlineMusicProvider(providerId).playback?.getSongDetail(id) ?? null;
+    async getSongDetail(providerId: OmniProviderId, id: MediaId, purpose: 'playback' | 'match' = 'playback'): Promise<UnifiedSong | null> {
+        const provider = purpose === 'match' ? getOnlineMusicProviderForMatching(providerId) : requireOnlineMusicProvider(providerId);
+        return provider?.playback?.getSongDetail(id) ?? null;
     },
 
     // Songs by id at one provider: one OmniSongDetail for each id, in the order of `ids`. A provider
@@ -1260,8 +1290,10 @@ export const omni = {
     },
 
     async pauseExternalPlayback(song: SongResult): Promise<void> {
-        const provider = providerForSong(song);
-        if (!provider.externalPlayback) return unsupported(provider.id, 'externalPlayback');
+        // A stopped source can still release the external player it started.
+        const source = getPlaybackSourceRef(song);
+        const provider = source.kind === 'online' ? getRegisteredOnlineMusicProvider(source.providerId) : null;
+        if (!provider?.externalPlayback) return;
         await runRequest(provider, 'audio', () => provider.externalPlayback!.pause());
     },
 
@@ -1419,10 +1451,13 @@ export const omni = {
 
     // `extensionHooks: false` answers the lyrics as the provider gave them, chorus marked, before any
     // extension layer rewrites them: a reader that is itself such a layer would otherwise call itself.
-    async getLyrics(song: SongResult, context?: { userId?: MediaId | null; extensionHooks?: boolean }): Promise<OmniLyricsResult> {
-        const provider = providerForSong(song);
+    async getLyrics(song: SongResult, context?: { userId?: MediaId | null; extensionHooks?: boolean; purpose?: 'match' }): Promise<OmniLyricsResult> {
+        const { extensionHooks = true, purpose, ...providerContext } = context ?? {};
+        const source = getPlaybackSourceRef(song);
+        const provider = purpose === 'match' && source.kind === 'online'
+            ? getOnlineMusicProviderForMatching(source.providerId) : providerForSong(song);
+        if (!provider) return { lyrics: null, isPureMusic: false };
         if (!provider.lyrics) return unsupported(provider.id, 'lyrics');
-        const { extensionHooks = true, ...providerContext } = context ?? {};
         const providerUserId = useOnlineProviderAccountStore.getState().accounts[provider.id]?.user?.id ?? providerContext.userId;
         const providerResult = await provider.lyrics.getLyrics(song, { ...providerContext, userId: providerUserId });
         const resolved = (await resolveProviderLyricsChorus(providerResult, {
