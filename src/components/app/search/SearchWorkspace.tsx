@@ -159,7 +159,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const hasCollection = useCollectionNavigationStore(state => Boolean(state.snapshot?.stack.length));
     const getSourceLabel = useSearchSourceLabel();
     const inMusicSquare = searchSourceTab === MUSIC_SQUARE_ID;
-    const hasMusicSquareSources = useMusicSquareSettingsStore(state => (state.sourceIds?.length ?? (state.server ? 0 : 1)) > 0);
+    const hasMusicSquareSources = useMusicSquareSettingsStore(state => state.sourceIds.length > 0);
     const collectTrack = useCallback((track: UnifiedSong) => {
         collectToScratchpad([track], submittedQuery.trim() ? { label: t('scratchpad.originSearch', { query: submittedQuery.trim() }) } : undefined);
     }, [submittedQuery, t]);

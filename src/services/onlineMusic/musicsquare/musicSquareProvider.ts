@@ -1,9 +1,9 @@
 import type { UnifiedSong } from '../../../types';
 import { OnlineProviderError, type OnlineMusicProvider } from '../../../types/onlineMusic';
-import { useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
+import { getLegacyMusicSquareServer, useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
 import { proxyNativeRemoteAudioUrl } from '../../nativeRemoteAudio';
-import { isMusicSquareTrackId, musicSquareMediaUrl, musicSquareRequest, musicSquareServer } from './musicSquareTransport';
-import { DIRECT_MUSIC_SQUARE_SOURCES, getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from './musicSquareDirect';
+import { isMusicSquareTrackId, musicSquareMediaUrl, musicSquareRequest } from './musicSquareTransport';
+import { getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from './musicSquareDirect';
 import { MUSIC_SQUARE_ID } from './musicSquareContract';
 
 // 音乐广场的曲目按正常在线歌曲进入 Folia 队列、播放器与歌词流程。
@@ -37,21 +37,13 @@ export const musicSquareProvider: OnlineMusicProvider = {
         search: true, playback: true, lyrics: false, auth: false, userLibrary: false,
         playlists: false, albums: false, artists: false, recommendations: false, mutations: false, wordByWordLyrics: false,
     },
-    normalizeSong: raw => normalize(raw, musicSquareServer()),
+    normalizeSong: raw => normalize(raw, getLegacyMusicSquareServer()),
     search: {
         async searchSongs(query, limit, offset) {
-            const { server, sourceIds } = useMusicSquareSettingsStore.getState();
-            const selected = sourceIds ?? (server ? [] : DIRECT_MUSIC_SQUARE_SOURCES.filter(source => source.preferred).map(source => source.id));
-            if (!selected.length || !query.trim()) return { items: [], hasMore: false, nextOffset: offset };
-            if (!server) return searchDirectMusicSquare(query.trim(), limit, offset, selected);
-            const params = new URLSearchParams({ q: query.trim(), limit: String(limit), offset: String(offset) });
-            selected.forEach(id => params.append('source', id));
-            const data = await musicSquareRequest(server, 'search', params) as { tracks?: unknown; total?: unknown } | null;
-            if (!Array.isArray(data?.tracks)) throw new OnlineProviderError('invalid-response', 'Invalid MusicSquare page', MUSIC_SQUARE_ID);
-            const items = data.tracks.map((row: unknown) => normalize(row, server));
-            const nextOffset = offset + items.length;
-            const total = typeof data.total === 'number' ? data.total : nextOffset;
-            return { items, total, hasMore: nextOffset < total && items.length > 0, nextOffset };
+            const { sourceIds } = useMusicSquareSettingsStore.getState();
+            const text = query.trim();
+            if (!text || !sourceIds.length) return { items: [], hasMore: false, nextOffset: offset };
+            return searchDirectMusicSquare(text, limit, offset, sourceIds);
         },
     },
     playback: {
@@ -63,8 +55,8 @@ export const musicSquareProvider: OnlineMusicProvider = {
                 ? { state: 'unknown', reason: 'restricted' } : { state: 'unknown' };
         },
         async getSongDetail(id) {
-            const server = musicSquareServer();
             if (!isMusicSquareTrackId(String(id))) return getDirectMusicSquareSong(String(id));
+            const server = getLegacyMusicSquareServer();
             if (!server) return null;
             return normalize(await musicSquareRequest(server, `track/${id}`), server);
         },

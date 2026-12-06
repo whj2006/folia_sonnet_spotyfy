@@ -2,14 +2,9 @@ import { CapacitorHttp } from '@capacitor/core';
 import { isCapacitorAndroid } from '../../../platform/runtime';
 import type { SongResult, UnifiedSong } from '../../../types';
 import { OnlineProviderError, type OmniPage } from '../../../types/onlineMusic';
-import { MUSIC_SQUARE_ID, type MusicSquareSource } from './musicSquareContract';
+import { DIRECT_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID } from './musicSquareContract';
 
-// 音乐圣地内置的公开目录。Audius 只列公开可播曲目，iTunes 只提供商店试听。
-export const DIRECT_MUSIC_SQUARE_SOURCES: readonly MusicSquareSource[] = [
-    { id: 'audius', label: 'Audius', preferred: true },
-    { id: 'itunes', label: 'iTunes', preferred: true },
-];
-
+// Audius 只列公开可播曲目，iTunes 只提供商店试听。
 const AUDIUS_TRACKS = 'https://api.audius.co/v1/tracks';
 const ITUNES = 'https://itunes.apple.com';
 const idPatterns = { audius: /^audius-([a-z\d]{1,32})$/i, itunes: /^itunes-(\d{1,20})$/ };

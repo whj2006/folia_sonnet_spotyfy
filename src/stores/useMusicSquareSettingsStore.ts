@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { getStoredString, setStoredString } from './storagePrimitives';
+import { DEFAULT_MUSIC_SQUARE_SOURCE_IDS } from '../services/onlineMusic/musicsquare/musicSquareContract';
+import { getStoredString } from './storagePrimitives';
 
-// 音乐广场的服务地址及本次选中的音源。
+// 搜索筛选使用内置音源。旧地址仅用于读取以前保存的曲目。
 const SERVER_KEY = 'folia_music_square_server';
 const defaultServer: unknown = import.meta.env.VITE_MUSIC_SQUARE_SERVER_URL;
 
@@ -15,18 +16,14 @@ export const normalizeMusicSquareServer = (input: string): string => {
     }
 };
 
+export const getLegacyMusicSquareServer = (): string => (
+    normalizeMusicSquareServer(getStoredString(SERVER_KEY, typeof defaultServer === 'string' ? defaultServer : ''))
+);
+
 export const useMusicSquareSettingsStore = create<{
-    server: string;
-    sourceIds: string[] | null;
-    setConnection: (server: string, sourceIds: string[]) => void;
-    setSourceIds: (sourceIds: string[]) => void;
+    sourceIds: readonly string[];
+    setSourceIds: (sourceIds: readonly string[]) => void;
 }>(set => ({
-    server: normalizeMusicSquareServer(getStoredString(SERVER_KEY, typeof defaultServer === 'string' ? defaultServer : '')),
-    sourceIds: null,
-    setConnection: (server, sourceIds) => {
-        const normalized = normalizeMusicSquareServer(server);
-        set({ server: normalized, sourceIds });
-        setStoredString(SERVER_KEY, normalized);
-    },
+    sourceIds: DEFAULT_MUSIC_SQUARE_SOURCE_IDS,
     setSourceIds: sourceIds => set({ sourceIds }),
 }));
