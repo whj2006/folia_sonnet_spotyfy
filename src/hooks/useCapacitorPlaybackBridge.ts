@@ -7,6 +7,7 @@ import { getPlaybackSongKey } from '../utils/appPlaybackGuards';
 import { nativePlaybackEngine } from '../services/playbackEngine/nativePlaybackEngine';
 import { applyNativeLikeOverrides, omni, type NativeLikeOverrideInput } from '../services/onlineMusic/omni';
 import { useOnlineProviderAccountStore } from '../stores/useOnlineProviderAccountStore';
+import { useMusicSquareSettingsStore } from '../stores/useMusicSquareSettingsStore';
 import { buildQueueMirrorEntries, getMirrorDurationMs, resolveLikeIdentity } from '../utils/queueMirrorEntry';
 import type { NativeQueueState } from '../services/nativeQueueBridge';
 import { isNativePlaybackReconciling } from '../services/playbackEngine/nativePlaybackSync';
@@ -434,6 +435,7 @@ export const useCapacitorPlaybackBridge = ({
         [queue, likeStateOf],
     );
     const mirrorSourceRef = React.useRef({ queue, likeStateOf, currentSong });
+    const musicSquareServer = useMusicSquareSettingsStore(state => state.server);
     mirrorSourceRef.current = { queue, likeStateOf, currentSong };
     React.useEffect(() => {
         if (!publishes || reconciling || isNativePlaybackReconciling()) return;
@@ -448,7 +450,7 @@ export const useCapacitorPlaybackBridge = ({
         void FoliaPlayback.setQueueMirror({ queueJson: JSON.stringify(entries), index });
     // likeSignal 不进依赖数组的「语义」，只当「红心状态变了」的触发器用。
     // eslint 层面它确实被 effect 体间接读到，所以照实列上。
-    }, [publishes, queue, likeSignal, reconciling]);
+    }, [publishes, queue, likeSignal, musicSquareServer, reconciling]);
 
     // 游标：队列没变、换了一首正播的。几百 KB 的全量 JSON 不跟着切歌过桥。
     React.useEffect(() => {

@@ -437,6 +437,7 @@ export const STORAGE_KEYS = [
     'web:video_layer_url',
     'web:folia_perf_check_offered',
     'web:folia_search_history_v1',
+    'web:folia_music_square_server',
     'web:folia_shuffle_round',
     'web:folia_shuffle_round_no_repeat',
     'web:lattice_radio_hide_upcoming',

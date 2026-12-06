@@ -6,6 +6,7 @@ import SearchWorkspace from '../../src/components/app/search/SearchWorkspace';
 import FloatingPlayerControls from '../../src/components/FloatingPlayerControls';
 import { useSearchNavigationStore } from '../../src/stores/useSearchNavigationStore';
 import { DEFAULT_THEME } from '../../src/services/baseThemes';
+import { MUSIC_SQUARE_ID } from '../../src/services/onlineMusic/musicsquare/musicSquareContract';
 import { PlayerState, type UnifiedSong } from '../../src/types';
 import type { ProbeDefinition } from './definition';
 // dev/probes/searchScrollBar.probe.tsx
@@ -15,6 +16,7 @@ const currentTime = motionValue(42);
 /** `?nobar=1`：只滚动、不接播放条收起，用来把「滚动的成本」和「位移的成本」分开量。 */
 const BAR_HIDING_DISABLED = typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('nobar') === '1';
+const SHOW_MUSIC_SQUARE = new URLSearchParams(window.location.search).get('musicSquare') === '1';
 
 /**
  * 造一屏能滚起来的结果：行数够多，「查看更多」才会落到列表下方、被胶囊压住。
@@ -44,8 +46,8 @@ const SearchScrollBarProbe: React.FC = () => {
         void i18n.changeLanguage('zh-CN');
         useSearchNavigationStore.setState({
             searchQuery: '探针',
-            searchSourceTab: 'local',
-            searchResults: PROBE_TRACKS,
+            searchSourceTab: SHOW_MUSIC_SQUARE ? MUSIC_SQUARE_ID : 'local',
+            searchResults: SHOW_MUSIC_SQUARE ? [] : PROBE_TRACKS,
             isSearchOpen: true,
             isSearching: false,
             isLoadingMore: false,
@@ -64,7 +66,12 @@ const SearchScrollBarProbe: React.FC = () => {
                 isDaylight={false}
                 onClose={() => { }}
                 onBackCollection={() => { }}
-                onSubmitSearch={() => { }}
+                onSubmitSearch={() => {
+                    const search = useSearchNavigationStore.getState();
+                    if (search.searchSourceTab === MUSIC_SQUARE_ID) {
+                        void search.submitSearch({ sourceTab: MUSIC_SQUARE_ID, deps: { localSongs: [], t: key => i18n.t(key) } });
+                    }
+                }}
                 onLoadMore={() => { }}
                 onPlayTrack={() => { }}
                 onAddTrackToQueue={() => { }}

@@ -963,6 +963,10 @@ export default {
                 "title": "Ponder button on touch",
                 "description": "Show or hide the lightbulb in the top-right corner on touch devices"
             },
+            "open-music-square": {
+                "title": "MusicSquare",
+                "description": "Choose music sources and search"
+            },
             "search-current": {
                 "title": "Search songs",
                 "description": "Search songs in the current source"
@@ -3254,8 +3258,17 @@ export default {
     },
     "musicSquare": {
         "title": "MusicSquare",
-        "openWeb": "Open MusicSquare website",
-        "openFailed": "Unable to open MusicSquare"
+        "open": "Open MusicSquare search",
+        "search": "Search MusicSquare",
+        "server": "Server address",
+        "serverHelp": "Connect a musicdl service to choose sources here.",
+        "connect": "Connect",
+        "connectionFailed": "Could not reach MusicSquare. Check the address and network.",
+        "sources": "{{selected}} of {{total}} sources selected",
+        "clear": "Clear selection",
+        "download": "Download audio",
+        "unplayable": "No direct audio",
+        "downloadFailed": "Could not download this track"
     },
     "login": {
         "title": "Log in",

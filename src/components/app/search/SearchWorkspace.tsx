@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import type { Theme, UnifiedSong } from '../../../types';
@@ -21,6 +21,11 @@ import { useCollectionNavigationStore } from '../../../stores/useCollectionNavig
 import { useSearchSources } from './searchSources';
 import { collectToScratchpad } from '../../../stores/useScratchpadStore';
 import { canOpenPlaylistPickerFor, openAddSongsToPlaylist } from '../../../stores/useAddToPlaylistStore';
+import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
+import { MusicSquareFilters } from '../musicSquare/MusicSquareFilters';
+import { openMusicSquare } from '../musicSquare/MusicSquareButton';
+import { useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
+import { Button } from '../../ui';
 import './search.css';
 
 // src/components/app/search/SearchWorkspace.tsx
@@ -153,6 +158,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const kinds = useMemo(() => getSearchKinds(searchSourceTab), [searchSourceTab]);
     const hasCollection = useCollectionNavigationStore(state => Boolean(state.snapshot?.stack.length));
     const getSourceLabel = useSearchSourceLabel();
+    const inMusicSquare = searchSourceTab === MUSIC_SQUARE_ID;
+    const hasMusicSquareSources = useMusicSquareSettingsStore(state => Boolean(state.server && state.sourceIds?.length));
     const collectTrack = useCallback((track: UnifiedSong) => {
         collectToScratchpad([track], submittedQuery.trim() ? { label: t('scratchpad.originSearch', { query: submittedQuery.trim() }) } : undefined);
     }, [submittedQuery, t]);
@@ -231,6 +238,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                 className="search-field flex-1"
                                 onSubmit={(event) => {
                                     event.preventDefault();
+                                    if (inMusicSquare && !hasMusicSquareSources) return;
                                     onSubmitSearch();
                                 }}
                             >
@@ -239,8 +247,11 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     value={searchQuery}
                                     onChange={event => setSearchQuery(event.target.value)}
                                     placeholder={t(PLACEHOLDER_KEYS[searchKind])}
-                                    autoFocus
+                                    enterKeyHint="search"
+                                    autoFocus={!inMusicSquare}
                                 />
+                                {inMusicSquare && <Button type="submit" icon={Search} tip={t('musicSquare.search')} variant="quiet"
+                                    disabled={!hasMusicSquareSources || !searchQuery.trim() || isSearching} />}
                             </form>
                             <button
                                 type="button"
@@ -257,9 +268,11 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                             source={searchSourceTab}
                             kinds={kinds}
                             kind={searchKind}
-                            onSelectSource={source => onSubmitSearch(source)}
+                            onSelectSource={source => { if (source === MUSIC_SQUARE_ID) openMusicSquare(); else onSubmitSearch(source); }}
                             onSelectKind={kind => onSubmitSearch(searchSourceTab, kind)}
                         />
+
+                        {inMusicSquare && <MusicSquareFilters />}
 
                         <div className="search-meta">
                             <span>{getSourceLabel(searchSourceTab)}</span>

@@ -8,6 +8,9 @@ import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { getSongTag, isSongUnavailable } from '../../../services/onlineMusic/songAvailability';
 import { canResolveSongCatalogRef } from '../../../services/onlineMusic/catalogRefs';
 import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetadata';
+import { getPlaybackSourceRef } from '../../../utils/appPlaybackGuards';
+import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
+import { MusicSquareDownloadButton } from '../musicSquare/MusicSquareDownloadButton';
 
 // src/components/app/search/SearchResultRow.tsx
 
@@ -46,8 +49,12 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
     onOpenAlbum,
 }) => {
     const { t } = useTranslation();
-    const isUnavailable = isSongUnavailable(track);
-    const tag = getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
+    const source = getPlaybackSourceRef(track);
+    const square = source.kind === 'online' && source.providerId === MUSIC_SQUARE_ID ? source.providerData : null;
+    const squareSource = square?.label;
+    const squareBlocked = square?.playable === false;
+    const isUnavailable = isSongUnavailable(track) || squareBlocked;
+    const tag = squareBlocked ? t('musicSquare.unplayable') : getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
     const metadata = getProviderSongMetadata(track);
     const coverUrl = getSizedCoverUrl(metadata.coverUrl, 120);
     const artists = metadata.artists;
@@ -139,12 +146,14 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                                 </button>
                             </>
                         )}
+                        {typeof squareSource === 'string' && squareSource && <span className="shrink-0 truncate opacity-60">{squareSource}</span>}
                     </div>
                 </div>
 
                 <span className="hidden shrink-0 font-mono text-xs opacity-40 sm:block">
                     {formatDuration(metadata.durationMs)}
                 </span>
+                {!isUnavailable && typeof squareSource === 'string' && <MusicSquareDownloadButton track={track} />}
                 {/* 行尾的三颗与队列那颗一样，宽屏上悬停或键盘聚焦这一行才出现（search.css 的 .search-row-action）。 */}
                 {!isUnavailable && onCollectTrack && (
                     <button

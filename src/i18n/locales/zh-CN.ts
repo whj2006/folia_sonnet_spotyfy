@@ -979,6 +979,10 @@ export default {
                 "title": "触屏思索按钮",
                 "description": "显示或隐藏触屏右上角那颗灯泡"
             },
+            "open-music-square": {
+                "title": "音乐广场",
+                "description": "选择音源并搜索音乐"
+            },
             "search-current": {
                 "title": "搜索歌曲",
                 "description": "在当前来源搜索歌曲"
@@ -3266,8 +3270,17 @@ export default {
     },
     "musicSquare": {
         "title": "音乐广场",
-        "openWeb": "打开音乐广场网页",
-        "openFailed": "无法打开音乐广场"
+        "open": "打开音乐广场搜索",
+        "search": "搜索音乐广场",
+        "server": "服务地址",
+        "serverHelp": "连接 musicdl 服务后即可在这里选择音源。",
+        "connect": "连接",
+        "connectionFailed": "无法连接音乐广场服务，请检查地址和网络。",
+        "sources": "已选 {{selected}} / {{total}} 个音源",
+        "clear": "清空选择",
+        "download": "下载音频",
+        "unplayable": "无法直接播放",
+        "downloadFailed": "无法下载这首歌"
     },
     "login": {
         "title": "登录",

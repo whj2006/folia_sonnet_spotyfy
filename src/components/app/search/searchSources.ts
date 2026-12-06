@@ -7,6 +7,7 @@ import { getNavidromeConfig } from '../../../services/navidromeService';
 import { isBilibiliAvailable } from '../../../services/bilibili/transport';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { useLibraryStore } from '../../../stores/useLibraryStore';
+import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 
 // src/components/app/search/searchSources.ts
 // 搜索页列出哪些来源：当前在线平台，加上已经登录的、不需要登录的在线平台；本地曲库里有歌才列本地，Navidrome
@@ -19,6 +20,7 @@ type SearchSourceAvailability = {
     navidromeReady: boolean;
     /** B 站视频搜索只在有原生代发的平台上列（安卓 App）。 */
     bilibiliReady?: boolean;
+    musicSquareRegistered?: boolean;
 };
 
 /** 按上面的规则排出来源：「全部」排最前（所有能搜的平台一起搜），当前平台次之，其余能搜的平台，然后本地、云端缓存、Navidrome、B 站。 */
@@ -28,15 +30,17 @@ export const resolveSearchSources = ({
     hasLocalSongs,
     navidromeReady,
     bilibiliReady = false,
+    musicSquareRegistered = false,
 }: SearchSourceAvailability): SearchSource[] => {
     // 只看「配没配置」，不看登没登录：没登录的平台点进去也能搜（游客能搜到歌，播放才需要登录）。
     // 之前沿用上游的「已登录才列」，手机上没登录几家平台时来源栏就只剩网易云一个了。
     const others = providers
-        .filter(provider => provider.providerId !== activeProviderId
+        .filter(provider => provider.providerId !== activeProviderId && provider.providerId !== MUSIC_SQUARE_ID
             && provider.availability.configured)
         .map(provider => provider.providerId);
     return [
         'all' as const,
+        ...(musicSquareRegistered && activeProviderId !== MUSIC_SQUARE_ID ? [MUSIC_SQUARE_ID] : []),
         activeProviderId,
         ...others,
         ...(hasLocalSongs ? ['local' as const] : []),
@@ -82,6 +86,7 @@ export const useSearchSources = (hasLocalSongs: boolean): { sources: SearchSourc
                 hasLocalSongs,
                 navidromeReady,
                 bilibiliReady: isBilibiliAvailable(),
+                musicSquareRegistered: providers.some(provider => provider.providerId === MUSIC_SQUARE_ID),
             }),
         };
     // signIns 与 registryVersion 只为在它们变了时重读摘要。

@@ -1,6 +1,7 @@
 import type { SongResult } from '../types';
 import { getPlaybackSongKey } from './appPlaybackGuards';
 import { getProviderSongMetadata, getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../services/onlineMusic/songMetadata';
+import { omni } from '../services/onlineMusic/omni';
 
 // src/utils/queueMirrorEntry.ts
 //
@@ -146,6 +147,7 @@ export const buildQueueMirrorEntry = (
 ): QueueMirrorEntry => {
     const identity = resolveLikeIdentity(song);
     const likeState = likeStateOf?.(song);
+    const url = omni.getNativeQueueAudioUrl(song);
     return {
         songKey: getPlaybackSongKey(song),
         title: song.name || '',
@@ -158,6 +160,7 @@ export const buildQueueMirrorEntry = (
         providerMid: identity.providerMid,
         providerHash: identity.providerHash,
         providerAlbumAudioId: identity.providerAlbumAudioId,
+        ...(url ? { url } : {}),
         liked: likeState?.liked ?? false,
         canLike: likeState?.canLike ?? false,
     };

@@ -15,6 +15,7 @@ import { getStoredString, setStoredString } from './storagePrimitives';
 import { isLocalPlaybackSong, isNavidromePlaybackSong } from '../utils/appPlaybackGuards';
 import { listAiCloudCacheSongs } from '../services/aiCloudCache';
 import { resolveCloudThemeSong } from '../library/core/collection/resource/cloudThemeCollectionDeps.service';
+import { MUSIC_SQUARE_ID } from '../services/onlineMusic/musicsquare/musicSquareContract';
 
 const LAST_HOME_VIEW_TAB_KEY = 'last_home_view_tab';
 /** 搜索历史：字符串数组的 JSON，最近的在前。列表的规则（去重、淘汰）在 utils/searchHistory.ts。 */
@@ -103,6 +104,8 @@ interface SearchNavigationState {
     setResultsBarHidden: (hidden: boolean) => void;
     restoreSearch: (payload: { query: string; sourceTab: SearchSource; kind?: SearchKind; returnView?: SearchReturnView; }) => void;
     hideSearchOverlay: () => void;
+    /** 配置变更后让这个来源的在途请求和缓存一起失效。 */
+    invalidateSearchSource: (source: SearchSource) => void;
     /**
      * 选着的来源不在 `sources` 里了（退出了那个平台的登录、mod 源被关掉、本地曲库清空）：换成 `fallback`，那个来源的
      * 结果与在途的搜索一起作废。还在里面就什么都不动（切换当前平台不重置搜索）。
@@ -333,7 +336,7 @@ const searchAllSources = async (
     onPartial?: SearchPartialSink,
 ): Promise<SearchExecutionResult> => {
     const providerIds = omni.getProviderSummaries()
-        .filter(summary => omni.getProviderCapabilities(summary.providerId).search)
+        .filter(summary => summary.providerId !== MUSIC_SQUARE_ID && omni.getProviderCapabilities(summary.providerId).search)
         .map(summary => summary.providerId);
     // 每家匀一点：四家各要一整页就是 120 条，第一屏根本翻不到那么远。
     const perProvider = Math.max(8, Math.ceil(limit / Math.max(1, providerIds.length)));
@@ -557,6 +560,15 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         };
     }),
     hideSearchOverlay: () => set({ isSearchOpen: false, searchReturnView: 'home', isResultsBarHidden: false }),
+    invalidateSearchSource: (source) => set(state => {
+        const searchCache = Object.fromEntries(Object.entries(state.searchCache).filter(([key]) => !key.startsWith(`${source}:`)));
+        if (state.searchSourceTab !== source) return { searchCache };
+        return {
+            searchCache, requestId: state.requestId + 1, submittedQuery: '', searchResults: null, collectionResults: null,
+            resultTotal: null, offset: 0, scrollTop: 0, hasMore: false, searchError: null,
+            searchAuthExpiredProvider: null, isSearching: false, isLoadingMore: false, isResultsBarHidden: false,
+        };
+    }),
     keepSearchSourceWithin: (sources, fallback) => {
         const state = get();
         if (sources.includes(state.searchSourceTab)) return false;

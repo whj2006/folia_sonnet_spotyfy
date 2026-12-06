@@ -963,6 +963,10 @@ export default {
                 "title": "Tombol Ponder di layar sentuh",
                 "description": "Tampilkan atau sembunyikan bohlam di sudut kanan atas pada perangkat sentuh"
             },
+            "open-music-square": {
+                "title": "MusicSquare",
+                "description": "Pilih sumber dan cari musik"
+            },
             "search-current": {
                 "title": "Cari lagu",
                 "description": "Cari lagu di sumber saat ini"
@@ -3251,8 +3255,17 @@ export default {
     },
     "musicSquare": {
         "title": "MusicSquare",
-        "openWeb": "Buka situs MusicSquare",
-        "openFailed": "MusicSquare tidak dapat dibuka"
+        "open": "Buka pencarian MusicSquare",
+        "search": "Cari di MusicSquare",
+        "server": "Alamat server",
+        "serverHelp": "Hubungkan layanan musicdl untuk memilih sumber di sini.",
+        "connect": "Hubungkan",
+        "connectionFailed": "Gagal menghubungkan MusicSquare. Periksa alamat dan jaringan.",
+        "sources": "{{selected}} dari {{total}} sumber dipilih",
+        "clear": "Hapus pilihan",
+        "download": "Unduh audio",
+        "unplayable": "Audio langsung tidak tersedia",
+        "downloadFailed": "Gagal mengunduh lagu ini"
     },
     "login": {
         "title": "Masuk",

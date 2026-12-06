@@ -1,12 +1,16 @@
 import { Disc3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getRuntimeEnvironment } from '../../../platform/runtime';
-import { setStatusMessage } from '../../../stores/useStatusMessageStore';
-import { openExternalUrl } from '../../../utils/openExternalUrl';
+import { useSearchNavigationStore } from '../../../stores/useSearchNavigationStore';
+import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
+import { closeLoginWindow } from '../../login/loginWindowStore';
 import Button from '../../ui/Button';
 
-// 音乐广场保留官方网页自己的跨平台搜索、播放和下载界面。
-const MUSIC_SQUARE_URL = 'https://charlespikachu.github.io/musicsquare/';
+// 从平台选择器进入 Folia 自己的音乐广场搜索页。
+export const openMusicSquare = () => {
+    const search = useSearchNavigationStore.getState();
+    search.restoreSearch({ query: search.searchQuery, sourceTab: MUSIC_SQUARE_ID, kind: 'song', returnView: search.searchReturnView });
+    closeLoginWindow();
+};
 
 type MusicSquareButtonProps = {
     className: string;
@@ -16,16 +20,8 @@ type MusicSquareButtonProps = {
 export const MusicSquareButton = ({ className, platformRow }: MusicSquareButtonProps) => {
     const { t } = useTranslation();
     const label = t('musicSquare.title');
-    const openLabel = t('musicSquare.openWeb');
+    const openLabel = t('musicSquare.open');
     const tall = platformRow === 'column';
-    const open = async () => {
-        try {
-            if (await openExternalUrl(MUSIC_SQUARE_URL)) return;
-        } catch (error) {
-            console.warn('[MusicSquare] Could not open the website', error);
-        }
-        setStatusMessage({ type: 'error', text: t('musicSquare.openFailed') });
-    };
     const contents = (
         <>
             {platformRow && (
@@ -42,16 +38,8 @@ export const MusicSquareButton = ({ className, platformRow }: MusicSquareButtonP
         </>
     );
 
-    if (getRuntimeEnvironment() === 'web') {
-        return (
-            <a className={className} href={MUSIC_SQUARE_URL} target="_blank" rel="noopener noreferrer" aria-label={label} title={openLabel}>
-                {contents}
-            </a>
-        );
-    }
-
     return (
-        <Button className={className} onClick={() => { void open(); }} aria-label={label} title={openLabel}>
+        <Button className={className} onClick={openMusicSquare} aria-label={label} title={openLabel}>
             {contents}
         </Button>
     );

@@ -1325,6 +1325,16 @@ export const omni = {
         return Boolean(providerForSong(song).playback?.audioResolvedByWeb);
     },
 
+    getNativeQueueAudioUrl(song: SongResult): string | null {
+        const ref = getPlaybackSourceRef(song);
+        return ref.kind === 'online' ? getOnlineMusicProvider(ref.providerId)?.playback?.getNativeQueueAudioUrl?.(song) ?? null : null;
+    },
+
+    getSongDownloadUrl(song: SongResult): string | null {
+        const ref = getPlaybackSourceRef(song);
+        return ref.kind === 'online' ? getOnlineMusicProvider(ref.providerId)?.playback?.getDownloadUrl?.(song) ?? null : null;
+    },
+
     async getAudioSource(song: SongResult, quality: AudioQualityPreference): Promise<OmniAudioSource | null> {
         const provider = providerForSong(song);
         const level = audioQualityFor(provider.id, quality);
