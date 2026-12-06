@@ -2717,11 +2717,8 @@
     }
   },
   "src/components/login/window/PlatformColumn.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "react-hooks/exhaustive-deps": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/login/window/SetupChecklist.tsx": {

@@ -12,9 +12,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 **0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonet_spotyfy/releases/download/android-folia-collection-transfer-0.7.30.0/Folia-Sonnet-Spotify-0.7.30.0-arm64-collection-transfer.apk)** · [发布说明](https://github.com/whj2006/folia_sonet_spotyfy/releases/tag/android-folia-collection-transfer-0.7.30.0)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonet_spotyfy/releases/download/android-musicsquare-0.7.30.0/Folia-Sonnet-Spotify-0.7.30.0-arm64-musicsquare.apk)** · [发布说明](https://github.com/whj2006/folia_sonet_spotyfy/releases/tag/android-musicsquare-0.7.30.0)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonet_spotyfy/tree/android-folia-collection-transfer-0.7.30.0) · [此版本的许可证](https://github.com/whj2006/folia_sonet_spotyfy/blob/android-folia-collection-transfer-0.7.30.0/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonet_spotyfy/tree/android-musicsquare-0.7.30.0) · [此版本的许可证](https://github.com/whj2006/folia_sonet_spotyfy/blob/android-musicsquare-0.7.30.0/LICENSE)
 
 ## Spotify 配置
 
@@ -38,9 +38,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## 本版更新
 
-本版新增整张歌单转存、从原歌单更新和 Navidrome 混合歌单。APK 对应源码见上方的发布标签。
+安卓上可从平台切换器或搜索来源打开完整的「音乐广场」网页。网页可选网易云、QQ 音乐、酷我和 JOOX。网易云有时会返回空列表，酷我返回的结果暂时无法被网页读取。点网页的下载按钮会打开音频链接，能否保存文件取决于音源和浏览器。按返回键可回到 Folia。 [MusicSquare 项目](https://github.com/CharlesPikachu/musicsquare)
 
-[上一版发布说明](https://github.com/whj2006/folia_sonet_spotyfy/releases/tag/android-folia-playlists-0.7.30.0)
+[上一版发布说明](https://github.com/whj2006/folia_sonet_spotyfy/releases/tag/android-folia-collection-transfer-0.7.30.0)
 
 ## 贡献者与许可证
 

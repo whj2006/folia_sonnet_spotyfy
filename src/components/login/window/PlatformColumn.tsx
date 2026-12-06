@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Layers, Search } from 'lucide-react';
 import type { OnlineProviderId, ProviderAccountSummary } from '../../../types/onlineMusic';
 import { providerDisplayName } from '../../../i18n/providerName';
+import { isAndroidAppShell } from '../../../platform/runtime';
 import { Tooltip } from '../../modal/settings/kit';
+import { MusicSquareButton } from '../../app/musicSquare/MusicSquareButton';
 import { AccountPicture, PlatformMark, platformMarkOf } from '../PlatformMark';
 import { rowStatus, type RowStatus } from '../platformRows';
 import { filterRows } from './loginView';
@@ -236,11 +238,13 @@ export const PlatformColumn: React.FC<PlatformColumnProps> = ({ rows, chosenId, 
     const stateText = (status: ReturnType<typeof rowStatus>, messageKey?: string): string | null => (
         status === 'checking' ? t('login.rowChecking') : status === 'signed-in' ? t('login.rowSignedIn') : status === 'ran-out' ? t('login.rowRanOut') : status === 'off' ? t(messageKey ?? 'home.providerNotConfigured') : null
     );
+    const tall = lie === 'column';
+    const showMusicSquare = !tall || isAndroidAppShell();
 
     return (
-        <div className={`flex min-h-0 min-w-0 ${lie === 'column' ? 'h-full w-full flex-col' : 'flex-col'}`}>
+        <div className={`min-h-0 min-w-0 ${tall ? 'flex h-full w-full flex-col' : 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1'}`}>
             {rows.length >= SEARCH_FROM && (
-                <label className="st-t-fast mb-1.5 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-[var(--st-fill)] px-2.5 text-[color:var(--st-t3)] transition-shadow focus-within:shadow-[inset_0_0_0_1.5px_var(--st-line2)]">
+                <label className="st-t-fast col-span-2 mb-1.5 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-[var(--st-fill)] px-2.5 text-[color:var(--st-t3)] transition-shadow focus-within:shadow-[inset_0_0_0_1.5px_var(--st-line2)]">
                     <Search size={14} className="shrink-0" />
                     <input
                         value={query}
@@ -261,7 +265,7 @@ export const PlatformColumn: React.FC<PlatformColumnProps> = ({ rows, chosenId, 
                 onKeyDown={handleKeyDown}
                 onScroll={readMore}
                 onMouseLeave={() => setPointed(null)}
-                className={`relative min-h-0 rounded-lg outline-none ${lie === 'column' ? 'st-scroll flex flex-1 flex-col overflow-y-auto overscroll-contain' : 'login-row-scroll flex gap-1 overflow-x-auto overscroll-x-contain'}`}
+                className={`relative min-h-0 min-w-0 flex-1 rounded-lg outline-none ${tall ? 'st-scroll flex flex-col overflow-y-auto overscroll-contain' : 'login-row-scroll flex gap-1 overflow-x-auto overscroll-x-contain'}`}
                 style={fade ? { WebkitMaskImage: fade, maskImage: fade } : undefined}
             >
                 {/*
@@ -318,7 +322,6 @@ export const PlatformColumn: React.FC<PlatformColumnProps> = ({ rows, chosenId, 
                     const name = providerDisplayName(t, row);
                     const chosen = row.providerId === chosenId;
                     const bright = chosen || row.providerId === lit?.providerId;
-                    const tall = lie === 'column';
                     const item = (
                         <div
                             id={`login-row-${row.providerId}`}
@@ -361,6 +364,12 @@ export const PlatformColumn: React.FC<PlatformColumnProps> = ({ rows, chosenId, 
                     <p className="py-6 text-center text-[13px] text-[color:var(--st-t3)]">{t('login.noPlatformMatch')}</p>
                 )}
             </div>
+            {showMusicSquare && (
+                <MusicSquareButton
+                    platformRow={lie}
+                    className={`st-t-fast relative flex shrink-0 items-center rounded-lg text-left text-[13px] text-[color:var(--st-t2)] transition-colors hover:bg-[var(--st-fill2)] hover:text-[color:var(--st-t1)] ${tall ? 'mt-1 min-h-[46px] w-full gap-3 px-2.5' : 'h-9 gap-2.5 whitespace-nowrap px-2'}`}
+                />
+            )}
         </div>
     );
 };

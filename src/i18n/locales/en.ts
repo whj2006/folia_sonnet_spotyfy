@@ -3252,6 +3252,11 @@ export default {
         "unconfirmed": "Sent, but not confirmed yet. Open this again later to check.",
         "saveFailed": "Couldn't save. Your choices are still here, so you can try again."
     },
+    "musicSquare": {
+        "title": "MusicSquare",
+        "openWeb": "Open MusicSquare website",
+        "openFailed": "Unable to open MusicSquare"
+    },
     "login": {
         "title": "Log in",
         "choosePlatform": "Choose a platform",

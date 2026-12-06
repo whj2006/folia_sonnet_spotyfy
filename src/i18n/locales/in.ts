@@ -3249,6 +3249,11 @@ export default {
         "unconfirmed": "Terkirim, tetapi belum terkonfirmasi. Buka lagi nanti untuk memeriksa.",
         "saveFailed": "Gagal menyimpan. Pilihan Anda masih ada, jadi bisa dicoba lagi."
     },
+    "musicSquare": {
+        "title": "MusicSquare",
+        "openWeb": "Buka situs MusicSquare",
+        "openFailed": "MusicSquare tidak dapat dibuka"
+    },
     "login": {
         "title": "Masuk",
         "choosePlatform": "Pilih platform",

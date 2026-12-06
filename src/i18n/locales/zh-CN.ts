@@ -3264,6 +3264,11 @@ export default {
         "unconfirmed": "已发出，还没确认生效，稍后再打开看看",
         "saveFailed": "保存失败，选择还在，可以再试一次"
     },
+    "musicSquare": {
+        "title": "音乐广场",
+        "openWeb": "打开音乐广场网页",
+        "openFailed": "无法打开音乐广场"
+    },
     "login": {
         "title": "登录",
         "choosePlatform": "选择平台",
