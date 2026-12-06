@@ -6,7 +6,7 @@ import { omni } from '../onlineMusic/omni';
 import { hasProviderKeptSongAudio, keepProviderSongAudio, keepsOwnSongAudio } from '../onlineMusic/providerRegistry';
 import { getCachedSongAudioBlob, hasCachedSongAudio, saveSongAudioLevel } from '../onlineMusic/resourceCache';
 import { getSongResourceCacheKey } from '../onlineMusic/resourceKeys';
-import { isCacheableAudioResponse } from '../playbackRecovery/mediaCacheGuard';
+import { isCacheableAudioResponse, isHlsPlaylistUrl } from '../playbackRecovery/mediaCacheGuard';
 import type { PlaybackRepresentation } from '../../types/playbackRecovery';
 import { getPlaybackAnalysisKey, getPlaybackAnalysisTarget } from '../playbackRecovery/representationRegistry';
 import { mayStoreSongAudio, whyNotTheSong, whyNotTheSongPlayed, whyPreviewClip } from '../wholeSongCheck';
@@ -388,6 +388,7 @@ const readBytes = async (
     // Before any read: a clip its provider marked is not downloaded only to be refused.
     const previewClip = whyPreviewClip(audioUrl);
     if (previewClip) return { skipped: `its URL is ${previewClip}` };
+    if (isHlsPlaylistUrl(audioUrl)) return { skipped: 'its URL is a streaming playlist' };
     const downloadKey = `${getPlaybackSongKey(song)} ${audioUrl}`;
     const knownDownload = notTheSongDownloads.get(downloadKey);
     if (knownDownload) return { skipped: knownDownload };

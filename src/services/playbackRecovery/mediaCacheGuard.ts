@@ -7,6 +7,11 @@ import { getSongResourceCacheKey } from '../onlineMusic/resourceKeys';
 
 export const MIN_CACHEABLE_AUDIO_BYTES = 16 * 1024;
 
+/** A playlist points to stream segments and cannot be decoded as a single audio file. */
+export const isHlsPlaylistUrl = (url: string | null | undefined): boolean => (
+    /^https?:\/\/[^?#]+\.m3u8(?:[?#]|$)/i.test(url ?? '')
+);
+
 // 用黑名单而不用白名单：部分 CDN 的 Content-Type 不规范（例如 binary/octet-stream）。
 const NON_AUDIO_CONTENT_TYPE = /^(text\/|application\/(json|xml|xhtml))|html|mpegurl/i;
 

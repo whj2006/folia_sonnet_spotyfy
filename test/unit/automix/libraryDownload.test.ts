@@ -77,4 +77,16 @@ describe('reading a Navidrome stream for analysis', () => {
         expect(fetch.mock.calls[0]).toEqual([URL_OF('on'), { headers: { Range: expect.stringMatching(/^bytes=0-\d+$/) } }]);
         expect(saveAudioBlob).not.toHaveBeenCalled();
     });
+
+    it('does not request a range of an HLS playlist for analysis', async () => {
+        const fetch = vi.fn();
+        vi.stubGlobal('fetch', fetch);
+        const song = navidrome('hls');
+        setAnalysisScope([song]);
+
+        await ensureTrackProfile({ song, audioUrl: 'https://navi.test/song.m3u8?version=1', wantGrid: false, enableMediaCache: false });
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(describeProfileState(song)).toBe('skipped: its URL is a streaming playlist');
+    });
 });

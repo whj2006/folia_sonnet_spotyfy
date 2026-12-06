@@ -12,9 +12,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 **0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-streetvoice-0.7.30.0/Folia-Android-StreetVoice-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-streetvoice-0.7.30.0)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-streetvoice-0.7.30.0-r2/Folia-Android-StreetVoice-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-streetvoice-0.7.30.0-r2)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/tree/android-streetvoice-0.7.30.0) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-streetvoice-0.7.30.0/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/tree/android-streetvoice-0.7.30.0-r2) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-streetvoice-0.7.30.0-r2/LICENSE)
 
 ## Spotify 配置
 

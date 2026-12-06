@@ -6,7 +6,7 @@ import { hasProviderKeptSongAudio, keepProviderSongAudio, keepsOwnSongAudio } fr
 import { hasCachedSongAudio, hasCachedSongCover, saveSongAudioLevel } from './onlineMusic/resourceCache';
 import { getSongResourceCacheKey } from './onlineMusic/resourceKeys';
 import { getProviderSongMetadata } from './onlineMusic/songMetadata';
-import { clearCachedSongAudioDistrust, isCachedSongAudioDistrusted, isCacheableAudioResponse } from './playbackRecovery/mediaCacheGuard';
+import { clearCachedSongAudioDistrust, isCachedSongAudioDistrusted, isCacheableAudioResponse, isHlsPlaylistUrl } from './playbackRecovery/mediaCacheGuard';
 import { getPlaybackSongKey, getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { mayStoreSongAudio, whyPreviewClip } from './wholeSongCheck';
 import { cacheNativeMediaFromUrl, hasNativeMediaCache } from './mediaCacheStore';
@@ -91,11 +91,10 @@ export const cachePlayedTrackAssets = async (
     // A URL its provider marked as a preview clip is never stored (wholeSongCheck.ts), so it is not
     // downloaded either.
     const previewClip = whyPreviewClip(src);
-    const streamingPlaylist = /^https?:\/\/[^?#]+\.m3u8(?:[?#]|$)/i.test(src ?? '');
 
     // Audio needs a source that can actually be refetched: a blob: URL is this session's own handle
     // to bytes that are either already cached or on disk, so there is nothing to fetch and store.
-    if (streamingPlaylist) {
+    if (isHlsPlaylistUrl(src)) {
         // HLS 清单只有分段地址，不能作为音频文件重放。
         forgetPendingAudioWrite(song);
     } else if (previewClip) {
