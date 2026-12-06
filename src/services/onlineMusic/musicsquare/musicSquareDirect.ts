@@ -85,6 +85,8 @@ export const searchDirectMusicSquare = async (
         const end = Math.min(200, offset + limit);
         if (offset >= end) return { items: [], hasMore: false };
         const params = new URLSearchParams({ term: query, entity: 'song', limit: String(end) });
+        // 中文歌名在台湾目录中更容易匹配到原版。
+        if (/\p{Script=Han}/u.test(query)) params.set('country', 'TW');
         const response = await request(`${ITUNES}/search?${params}`);
         if (!Array.isArray(response.results)) throw new OnlineProviderError('invalid-response', 'iTunes search response is invalid', MUSIC_SQUARE_ID);
         return { items: response.results.slice(offset, end).flatMap(row => song('itunes', record(row)) ?? []),
@@ -101,9 +103,21 @@ export const getDirectMusicSquareSong = async (id: string): Promise<UnifiedSong 
     if (audius) return song('audius', record((await request(audiusUrl(audius[1]))).data));
     const itunes = idPatterns.itunes.exec(id);
     if (!itunes) return null;
-    const response = await request(`${ITUNES}/lookup?id=${itunes[1]}`);
-    const match = Array.isArray(response.results) ? response.results.find(row => String(record(row).trackId) === itunes[1]) : null;
-    return song('itunes', record(match));
+    let lookupError: Error | undefined;
+    for (const country of ['US', 'TW']) {
+        try {
+            const response = await request(`${ITUNES}/lookup?id=${itunes[1]}&country=${country}`);
+            if (!Array.isArray(response.results)) throw new OnlineProviderError('invalid-response', 'iTunes lookup response is invalid', MUSIC_SQUARE_ID);
+            const rows: unknown[] = response.results;
+            const match = rows.find(row => String(record(row).trackId) === itunes[1]);
+            const track = song('itunes', record(match));
+            if (track) return track;
+        } catch (error) {
+            lookupError = error instanceof Error ? error : new OnlineProviderError('network', 'iTunes lookup failed', MUSIC_SQUARE_ID);
+        }
+    }
+    if (lookupError) throw lookupError;
+    return null;
 };
 
 export const getDirectMusicSquareAudio = (track: SongResult): string | null => {

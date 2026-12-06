@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { UnifiedSong } from '../../../types';
 import { OnlineProviderError, type OnlineMusicProvider } from '../../../types/onlineMusic';
 import { getLegacyMusicSquareServer, useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSettingsStore';
@@ -6,7 +7,9 @@ import { isMusicSquareTrackId, musicSquareMediaUrl, musicSquareRequest } from '.
 import { getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from './musicSquareDirect';
 import { MUSIC_SQUARE_ID } from './musicSquareContract';
 
-// 音乐广场的曲目按正常在线歌曲进入 Folia 队列、播放器与歌词流程。
+// 多源搜索的曲目按正常在线歌曲进入 Folia 队列、播放器与歌词流程。
+const NAME_KEY = 'musicSquare.title';
+
 const normalize = (raw: unknown, server: string): UnifiedSong => {
     const row = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const text = (value: unknown) => typeof value === 'string' ? value : '';
@@ -30,9 +33,9 @@ const normalize = (raw: unknown, server: string): UnifiedSong => {
 
 export const musicSquareProvider: OnlineMusicProvider = {
     id: 'musicsquare',
-    displayName: '音乐圣地',
-    shortNameKey: 'musicSquare.title',
-    mark: { letter: '圣', color: '#596c8e' },
+    get displayName() { return i18n.isInitialized ? i18n.t(NAME_KEY) : 'Multi-source search'; },
+    shortNameKey: NAME_KEY,
+    mark: { letter: '搜', color: '#596c8e' },
     capabilities: {
         search: true, playback: true, lyrics: false, auth: false, userLibrary: false,
         playlists: false, albums: false, artists: false, recommendations: false, mutations: false, wordByWordLyrics: false,

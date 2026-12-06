@@ -1,6 +1,6 @@
 # 在线音乐 omni 能力契约
 
-音乐圣地通过 `musicsquare` provider 搜索内置 Audius 和 iTunes 音源，结果与队列使用 Folia 的普通在线歌曲路径。仍保存着旧服务配置时，已收藏的旧曲目可继续从该服务按原曲目 ID 取流。 [旧服务说明](../../deploy/musicsquare/README.md)
+多源搜索通过 `musicsquare` provider 搜索内置 Audius 和 iTunes 音源，结果与队列使用 Folia 的普通在线歌曲路径。仍保存着旧服务配置时，已收藏的旧曲目可继续从该服务按原曲目 ID 取流。 [旧服务说明](../../deploy/musicsquare/README.md)
 
 `src/services/onlineMusic/omni.ts` 是普通在线歌曲数据的**唯一公开入口**：搜索、播放地址、歌词、歌单、账户、跨平台解析都从这里进（`omni.ts:79-80`；`AGENTS.md`「在线歌曲只走 omni」）。各平台的请求细节、上游库、接入步骤不在这里抄 —— 见 [`src/services/onlineMusic/README.md`](../../src/services/onlineMusic/README.md)（分层图、接入新平台、汽水与各平台能力）与 [`UPSTREAMS.md`](../../src/services/onlineMusic/UPSTREAMS.md)（每个平台靠哪个库、版本钉在哪）。
 

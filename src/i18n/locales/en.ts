@@ -964,7 +964,7 @@ export default {
                 "description": "Show or hide the lightbulb in the top-right corner on touch devices"
             },
             "open-music-square": {
-                "title": "Music Sanctuary",
+                "title": "Multi-source search",
                 "description": "Choose music sources and search"
             },
             "search-current": {
@@ -3278,11 +3278,11 @@ export default {
         "unavailable": "Source is disabled"
     },
     "musicSquare": {
-        "resultSource": "Music Sanctuary · {{source}}",
+        "resultSource": "Multi-source search · {{source}}",
         "preview": "Preview",
-        "title": "Music Sanctuary",
-        "open": "Open Music Sanctuary search",
-        "search": "Search Music Sanctuary",
+        "title": "Multi-source search",
+        "open": "Open multi-source search",
+        "search": "Search selected sources",
         "sources": "{{selected}} of {{total}} sources selected",
         "clear": "Clear selection",
         "download": "Download audio",

@@ -1100,7 +1100,7 @@ export default {
                 "description": "Chọn định dạng ưu tiên khi bài hát có nhiều tệp lời"
             },
             "open-music-square": {
-                "title": "Thánh địa âm nhạc",
+                "title": "Tìm kiếm đa nguồn",
                 "description": "Chọn nguồn nhạc và tìm kiếm"
             },
             "settings-source-modes": {
@@ -7313,11 +7313,11 @@ export default {
         "unavailable": "Nguồn nhạc chưa bật"
     },
     "musicSquare": {
-        "title": "Thánh địa âm nhạc",
-        "resultSource": "Thánh địa âm nhạc · {{source}}",
+        "title": "Tìm kiếm đa nguồn",
+        "resultSource": "Tìm kiếm đa nguồn · {{source}}",
         "preview": "Nghe thử",
-        "open": "Mở tìm kiếm Thánh địa âm nhạc",
-        "search": "Tìm trong Thánh địa âm nhạc",
+        "open": "Mở tìm kiếm đa nguồn",
+        "search": "Tìm trong các nguồn đã chọn",
         "sources": "Nguồn nhạc ({{selected}}/{{total}})",
         "clear": "Bỏ chọn",
         "unplayable": "Không thể phát",

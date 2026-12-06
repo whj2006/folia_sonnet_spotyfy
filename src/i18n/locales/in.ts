@@ -964,7 +964,7 @@ export default {
                 "description": "Tampilkan atau sembunyikan bohlam di sudut kanan atas pada perangkat sentuh"
             },
             "open-music-square": {
-                "title": "Music Sanctuary",
+                "title": "Pencarian multisumber",
                 "description": "Pilih sumber dan cari musik"
             },
             "search-current": {
@@ -3275,11 +3275,11 @@ export default {
         "unavailable": "Sumber nonaktif"
     },
     "musicSquare": {
-        "resultSource": "Music Sanctuary · {{source}}",
+        "resultSource": "Pencarian multisumber · {{source}}",
         "preview": "Pratinjau",
-        "title": "Music Sanctuary",
-        "open": "Buka pencarian Music Sanctuary",
-        "search": "Cari di Music Sanctuary",
+        "title": "Pencarian multisumber",
+        "open": "Buka pencarian multisumber",
+        "search": "Cari di sumber terpilih",
         "sources": "{{selected}} dari {{total}} sumber dipilih",
         "clear": "Hapus pilihan",
         "download": "Unduh audio",

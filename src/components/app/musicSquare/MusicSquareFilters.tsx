@@ -8,7 +8,7 @@ import { useMusicSquareSettingsStore } from '../../../stores/useMusicSquareSetti
 import { useSearchNavigationStore } from '../../../stores/useSearchNavigationStore';
 import { Button, Checkbox } from '../../ui';
 
-// 音乐圣地的音源筛选复用 Folia 的搜索词和结果。
+// 多源搜索的音源筛选复用 Folia 的搜索词和结果。
 export const MusicSquareFilters = () => {
     const { t } = useTranslation();
     const selected = useMusicSquareSettingsStore(state => state.sourceIds);

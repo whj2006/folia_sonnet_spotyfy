@@ -188,7 +188,7 @@ export const settingsCommands: CommandPaletteCommand[] = [
         context => context.settings.toggleKeepProviderWordTiming(),
     ),
     createSettingsAnchorCommand('settings-local-lyric-format-order', 'Local lyric file format priority', 'Choose which format wins when a track has several lyric files', ['lyric format priority', 'lyric file order', 'lrc ttml priority', '本地歌词文件格式优先级', '歌词格式', '格式优先级', 'geciwenjiangeshi', 'gcgsyxj'], 'localLyricFormatOrder'),
-    createSettingsAnchorCommand('settings-source-modes', 'Music sources', 'Open music source settings', ['catalog settings', 'source management', '音源管理', '音源开关', '音乐圣地'], 'sourceModes'),
+    createSettingsAnchorCommand('settings-source-modes', 'Music sources', 'Open music source settings', ['catalog settings', 'source management', '音源管理', '音源开关', '多源搜索', '音乐圣地'], 'sourceModes'),
     defineCommand({
         id: 'source-mode',
         group: 'settings',

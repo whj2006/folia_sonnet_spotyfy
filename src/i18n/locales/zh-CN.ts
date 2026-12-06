@@ -980,7 +980,7 @@ export default {
                 "description": "显示或隐藏触屏右上角那颗灯泡"
             },
             "open-music-square": {
-                "title": "音乐圣地",
+                "title": "多源搜索",
                 "description": "选择音源并搜索音乐"
             },
             "search-current": {
@@ -3290,11 +3290,11 @@ export default {
         "unavailable": "音源未启用"
     },
     "musicSquare": {
-        "resultSource": "音乐圣地 · {{source}}",
+        "resultSource": "多源搜索 · {{source}}",
         "preview": "试听",
-        "title": "音乐圣地",
-        "open": "打开音乐圣地搜索",
-        "search": "搜索音乐圣地",
+        "title": "多源搜索",
+        "open": "打开多源搜索",
+        "search": "搜索所选音源",
         "sources": "已选 {{selected}} / {{total}} 个音源",
         "clear": "清空选择",
         "download": "下载音频",

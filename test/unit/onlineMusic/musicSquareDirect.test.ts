@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getDirectMusicSquareAudio, searchDirectMusicSquare } from '@/services/onlineMusic/musicsquare/musicSquareDirect';
+import { getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from '@/services/onlineMusic/musicsquare/musicSquareDirect';
 import { musicSquareProvider } from '@/services/onlineMusic/musicsquare/musicSquareProvider';
 import { getLegacyMusicSquareServer, useMusicSquareSettingsStore } from '@/stores/useMusicSquareSettingsStore';
 
@@ -10,7 +10,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('music sanctuary direct sources', () => {
+describe('multi-source search', () => {
     it('keeps the original source and only lists openly playable Audius tracks', async () => {
         const publicTrack = { id: 'example', title: 'Full track', is_streamable: true, access: { stream: true } };
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({
@@ -34,7 +34,7 @@ describe('music sanctuary direct sources', () => {
         vi.stubGlobal('fetch', fetch);
 
         await musicSquareProvider.search!.searchSongs('first search', 20, 0);
-        expect(fetch.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(['api.audius.co', 'itunes.apple.com']);
+        expect(fetch.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(['itunes.apple.com', 'api.audius.co']);
 
         fetch.mockClear();
         useMusicSquareSettingsStore.getState().setSourceIds(['audius']);
@@ -76,5 +76,23 @@ describe('music sanctuary direct sources', () => {
             { id: 'itunes-1', durationMs: 0, sourceRef: { providerData: { label: 'iTunes', preview: true } } },
         ]);
         expect(getDirectMusicSquareAudio(page.items[0])).toBe('https://audio-ssl.itunes.apple.com/example.m4a');
+    });
+
+    it.each([200, 429])('finds Chinese previews in Taiwan when US lookup returns %s', async (usStatus) => {
+        const previewUrl = 'https://audio-ssl.itunes.apple.com/regional.m4a';
+        const row = { trackId: 123, trackName: '晴天', artistName: '周杰倫', previewUrl };
+        const fetch = vi.fn(async (url: string) => new URL(url).searchParams.get('country') === 'TW'
+            ? Response.json({ results: [row] })
+            : Response.json({ results: [] }, { status: usStatus }));
+        vi.stubGlobal('fetch', fetch);
+
+        const page = await searchDirectMusicSquare('晴天', 20, 0, ['itunes']);
+        expect(page.items).toMatchObject([{ id: 'itunes-123', name: '晴天', artists: [{ name: '周杰倫' }] }]);
+        expect(getDirectMusicSquareAudio(page.items[0])).toBe(previewUrl);
+
+        const restored = await getDirectMusicSquareSong('itunes-123');
+        expect(restored).not.toBeNull();
+        expect(getDirectMusicSquareAudio(restored!)).toBe(previewUrl);
+        expect(fetch.mock.calls.map(([url]) => new URL(url).searchParams.get('country'))).toEqual(['TW', 'US', 'TW']);
     });
 });

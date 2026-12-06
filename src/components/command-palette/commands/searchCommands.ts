@@ -165,7 +165,7 @@ const createSearchCommand = (
 };
 
 export const searchCommands: CommandPaletteCommand[] = [
-    createToggleCommand('open-music-square', 'search', 'Music Sanctuary', 'Choose music sources and search', ['MusicSquare', 'musicdl', '音乐圣地', '音乐广场'], context => {
+    createToggleCommand('open-music-square', 'search', 'Multi-source search', 'Choose music sources and search', ['MusicSquare', 'musicdl', '多源搜索', '音乐圣地', '音乐广场'], context => {
         const query = openMusicSquareSearch('player');
         context.search.navigateToSearch({ query, sourceTab: MUSIC_SQUARE_ID, returnView: 'player' });
     }, {
