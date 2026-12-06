@@ -168,6 +168,18 @@ describe('cachePlayedTrackAssets', () => {
         });
     });
 
+    it('does not save HLS playlist bytes as a song', async () => {
+        hasNativeMediaCache.mockResolvedValue(true);
+        hasCachedSongCover.mockResolvedValue(true);
+        const fetchSpy = vi.fn();
+        vi.stubGlobal('fetch', fetchSpy);
+
+        expect(await cachePlayedTrackAssets(onlineSong, 'https://cdn.example/music/song.m3u8?version=1'))
+            .toEqual({ audio: false, cover: false });
+        expect(cacheNativeMediaFromUrl).not.toHaveBeenCalled();
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     // An expired or refused stream URL answers with an error page. That page is a body like any
     // other, and once stored the cached copy always wins over a fresh fetch.
     it('does not store an error response as the track audio', async () => {

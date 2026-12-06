@@ -1,9 +1,22 @@
 import { CapacitorHttp } from '@capacitor/core';
 import { isCapacitorAndroid } from '../../../platform/runtime';
 import type { SongResult } from '../../../types';
+import { OnlineProviderError } from '../../../types/onlineMusic';
 import { getLegacyMusicSquareServer, normalizeMusicSquareServer } from '../../../stores/useMusicSquareSettingsStore';
 
 import { MUSIC_SQUARE_ID } from './musicSquareContract';
+
+// 直连音源使用 Android 原生 HTTP，网页兼容可跨域访问的公开 API。
+export const requestPublicMusicSquareJson = async (url: string, method: 'GET' | 'POST' = 'GET'): Promise<unknown> => {
+    if (isCapacitorAndroid()) {
+        const response = await CapacitorHttp.request({ url, method, responseType: 'json', connectTimeout: 8000, readTimeout: 12000 });
+        if (response.status < 200 || response.status >= 300) throw new OnlineProviderError('network', 'Music source request failed', MUSIC_SQUARE_ID);
+        return response.data as unknown;
+    }
+    const response = await fetch(url, { method, credentials: 'omit', signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new OnlineProviderError('network', 'Music source request failed', MUSIC_SQUARE_ID);
+    return response.json() as Promise<unknown>;
+};
 
 // 保留旧服务曲目的详情和播放路径。曲目 ID 不承载网址。
 export const isMusicSquareTrackId = (id: string) => /^[a-f0-9]{32}$/.test(id);

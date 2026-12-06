@@ -8,7 +8,7 @@ import { getSongResourceCacheKey } from '../onlineMusic/resourceKeys';
 export const MIN_CACHEABLE_AUDIO_BYTES = 16 * 1024;
 
 // 用黑名单而不用白名单：部分 CDN 的 Content-Type 不规范（例如 binary/octet-stream）。
-const NON_AUDIO_CONTENT_TYPE = /^(text\/|application\/(json|xml|xhtml))|html/i;
+const NON_AUDIO_CONTENT_TYPE = /^(text\/|application\/(json|xml|xhtml))|html|mpegurl/i;
 
 /** 下载结果是否像一段可以缓存的音频：HTTP 成功、不是文本 / JSON / HTML、且不小于 16 KiB。 */
 export const isCacheableAudioResponse = (

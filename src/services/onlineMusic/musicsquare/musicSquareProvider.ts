@@ -5,7 +5,8 @@ import { getLegacyMusicSquareServer, useMusicSquareSettingsStore } from '../../.
 import { proxyNativeRemoteAudioUrl } from '../../nativeRemoteAudio';
 import { isMusicSquareTrackId, musicSquareMediaUrl, musicSquareRequest } from './musicSquareTransport';
 import { getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from './musicSquareDirect';
-import { MUSIC_SQUARE_ID } from './musicSquareContract';
+import { MUSIC_SQUARE_ID, STREET_VOICE_MEDIA_ID } from './musicSquareContract';
+import { getStreetVoiceHlsUrl } from './musicSquareStreetVoiceTransport';
 
 // 多源搜索的曲目按正常在线歌曲进入 Folia 队列、播放器与歌词流程。
 const NAME_KEY = 'musicSquare.title';
@@ -52,6 +53,10 @@ export const musicSquareProvider: OnlineMusicProvider = {
     playback: {
         audioResolvedByWeb: true,
         getNativeQueueAudioUrl: song => getDirectMusicSquareAudio(song) ?? musicSquareMediaUrl(song, 'audio'),
+        getNativeQueueSongId(song) {
+            const ref = song.sourceRef;
+            return ref?.kind === 'online' && ref.providerId === MUSIC_SQUARE_ID && STREET_VOICE_MEDIA_ID.test(ref.mediaId) ? ref.mediaId : null;
+        },
         getDownloadUrl: song => musicSquareMediaUrl(song, 'download'),
         getAvailability(song) {
             return song.sourceRef?.kind === 'online' && song.sourceRef.providerData?.playable === false
@@ -64,6 +69,11 @@ export const musicSquareProvider: OnlineMusicProvider = {
             return normalize(await musicSquareRequest(server, `track/${id}`), server);
         },
         async getAudioSource(song) {
+            const ref = song.sourceRef;
+            if (ref?.kind === 'online' && ref.providerId === MUSIC_SQUARE_ID && STREET_VOICE_MEDIA_ID.test(ref.mediaId)) {
+                const url = await getStreetVoiceHlsUrl(ref.mediaId);
+                return url ? { url, quality: 'standard', fetchedAt: Date.now(), preview: false } : null;
+            }
             let direct = getDirectMusicSquareAudio(song);
             if (!direct && song.sourceRef?.kind === 'online' && /^itunes-\d{1,20}$/.test(song.sourceRef.mediaId)) {
                 const restored = await getDirectMusicSquareSong(song.sourceRef.mediaId);

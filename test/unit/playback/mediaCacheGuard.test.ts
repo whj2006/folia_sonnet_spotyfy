@@ -32,7 +32,7 @@ describe('isCacheableAudioResponse', () => {
         expect(isCacheableAudioResponse(response(403, 'audio/mpeg'), blob(MIN_CACHEABLE_AUDIO_BYTES))).toBe(false);
     });
 
-    it.each(['text/html; charset=utf-8', 'application/json', 'application/xml', 'application/xhtml+xml', 'text/plain'])(
+    it.each(['text/html; charset=utf-8', 'application/json', 'application/xml', 'application/xhtml+xml', 'text/plain', 'application/vnd.apple.mpegurl', 'application/x-mpegurl'])(
         'rejects a %s body served with 200',
         contentType => {
             expect(isCacheableAudioResponse(response(200, contentType), blob(MIN_CACHEABLE_AUDIO_BYTES * 4))).toBe(false);

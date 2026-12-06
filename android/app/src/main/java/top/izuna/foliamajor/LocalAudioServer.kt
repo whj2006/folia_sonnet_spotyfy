@@ -1131,7 +1131,9 @@ class LocalAudioServer(context: Context) {
         var temp: File? = null
         var connection: java.net.HttpURLConnection? = null
         try {
-            connection = java.net.URL(audioUrl).openConnection() as java.net.HttpURLConnection
+            val requestedUrl = java.net.URL(audioUrl)
+            if (requestedUrl.path.endsWith(".m3u8", ignoreCase = true)) return 0L
+            connection = requestedUrl.openConnection() as java.net.HttpURLConnection
             connection.connectTimeout = 8000
             connection.readTimeout = 15000
             connection.instanceFollowRedirects = true
@@ -1172,7 +1174,10 @@ class LocalAudioServer(context: Context) {
             if (code < 200 || code >= 300) {
                 return 0L
             }
-            val storedName = fileName + "." + extensionForMime(connection.contentType)
+            val contentType = connection.contentType
+            // 分段清单只描述如何播放，不能作为音频文件落盘。
+            if (connection.url.path.endsWith(".m3u8", ignoreCase = true) || contentType?.contains("mpegurl", ignoreCase = true) == true) return 0L
+            val storedName = fileName + "." + extensionForMime(contentType)
             val part = File(dir, storedName + ".part")
             temp = part
             var written: Long = 0

@@ -1,8 +1,8 @@
-import { CapacitorHttp } from '@capacitor/core';
-import { isCapacitorAndroid } from '../../../platform/runtime';
 import type { SongResult, UnifiedSong } from '../../../types';
 import { OnlineProviderError, type OmniPage } from '../../../types/onlineMusic';
-import { DIRECT_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID } from './musicSquareContract';
+import { DIRECT_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID, STREET_VOICE, STREET_VOICE_MEDIA_ID } from './musicSquareContract';
+import { getStreetVoiceSong, searchStreetVoiceSongs } from './musicSquareStreetVoiceTransport';
+import { requestPublicMusicSquareJson } from './musicSquareTransport';
 
 // Audius 只列公开可播曲目，iTunes 只提供商店试听。
 const AUDIUS_TRACKS = 'https://api.audius.co/v1/tracks';
@@ -13,16 +13,7 @@ const record = (value: unknown): Record<string, unknown> => (
 );
 const text = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
 
-const request = async (url: string): Promise<Record<string, unknown>> => {
-    if (isCapacitorAndroid()) {
-        const response = await CapacitorHttp.get({ url, responseType: 'json', connectTimeout: 8000, readTimeout: 12000 });
-        if (response.status < 200 || response.status >= 300) throw new OnlineProviderError('network', 'Music source request failed', MUSIC_SQUARE_ID);
-        return record(response.data);
-    }
-    const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new OnlineProviderError('network', 'Music source request failed', MUSIC_SQUARE_ID);
-    return record(await response.json());
-};
+const request = async (url: string): Promise<Record<string, unknown>> => record(await requestPublicMusicSquareJson(url));
 
 const audioPreview = (value: unknown): string => {
     try {
@@ -77,6 +68,7 @@ export const searchDirectMusicSquare = async (
     const selected = DIRECT_MUSIC_SQUARE_SOURCES.filter(source => ids.includes(source.id));
     if (!selected.length) return { items: [], hasMore: false, nextOffset: offset };
     const queries = selected.map(async ({ id }) => {
+        if (id === STREET_VOICE.id) return searchStreetVoiceSongs(query, limit, offset);
         if (id === 'audius') {
             const response = await request(audiusUrl('search', { query, limit: String(limit), offset: String(offset) }));
             if (!Array.isArray(response.data)) throw new OnlineProviderError('invalid-response', 'Audius search response is invalid', MUSIC_SQUARE_ID);
@@ -99,6 +91,7 @@ export const searchDirectMusicSquare = async (
 };
 
 export const getDirectMusicSquareSong = async (id: string): Promise<UnifiedSong | null> => {
+    if (STREET_VOICE_MEDIA_ID.test(id)) return getStreetVoiceSong(id);
     const audius = idPatterns.audius.exec(id);
     if (audius) return song('audius', record((await request(audiusUrl(audius[1]))).data));
     const itunes = idPatterns.itunes.exec(id);

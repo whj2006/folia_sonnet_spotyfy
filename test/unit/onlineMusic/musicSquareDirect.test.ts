@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from '@/services/onlineMusic/musicsquare/musicSquareDirect';
 import { musicSquareProvider } from '@/services/onlineMusic/musicsquare/musicSquareProvider';
 import { getLegacyMusicSquareServer, useMusicSquareSettingsStore } from '@/stores/useMusicSquareSettingsStore';
+import { buildQueueMirrorEntry } from '@/utils/queueMirrorEntry';
 
 const initialSelection = useMusicSquareSettingsStore.getState().sourceIds;
 
@@ -11,6 +12,49 @@ afterEach(() => {
 });
 
 describe('multi-source search', () => {
+    const streetVoiceRow = {
+        id: 194512, name: '夜空中最亮的星', length: 252, public: true, enable: true,
+        user: { username: 'escape_plan', profile: { nickname: '逃跑计划' } },
+    };
+
+    it('searches StreetVoice public songs without resolving their audio until playback', async () => {
+        const hls = 'https://akhls.streetvoice.com/music/demo.mp3.m3u8';
+        const fetch = vi.fn(async (url: string) => {
+            if (url.includes('/search/')) return Response.json({
+                next: 'https://streetvoice.com/api/v5/search/?offset=20',
+                results: [streetVoiceRow, { ...streetVoiceRow, id: 123, public: false }],
+            });
+            if (url.endsWith('/hls/file/')) return Response.json({ file: hls });
+            return Response.json(streetVoiceRow);
+        });
+        vi.stubGlobal('fetch', fetch);
+        useMusicSquareSettingsStore.getState().setSourceIds(['streetvoice']);
+
+        const page = await musicSquareProvider.search!.searchSongs('夜空', 20, 0);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(page).toMatchObject({ hasMore: true, nextOffset: 20, items: [{
+            id: 'streetvoice-194512', name: '夜空中最亮的星', durationMs: 252_000,
+            artists: [{ name: '逃跑计划' }], sourceRef: { providerData: { sourceId: 'streetvoice', preview: false } },
+        }] });
+
+        const song = page.items[0];
+        expect(buildQueueMirrorEntry(song)).toMatchObject({ providerId: 'musicsquare', serverSongId: 'streetvoice-194512' });
+        expect(musicSquareProvider.playback!.getDownloadUrl?.(song)).toBeNull();
+        expect(await musicSquareProvider.playback!.getSongDetail(song.id)).toEqual(song);
+        expect(await musicSquareProvider.playback!.getAudioSource(song, 'standard')).toMatchObject({ url: hls, preview: false });
+        expect(fetch).toHaveBeenLastCalledWith('https://streetvoice.com/api/v5/song/194512/hls/file/', expect.objectContaining({ method: 'POST', credentials: 'omit' }));
+    });
+
+    it('rejects a StreetVoice manifest from a different host', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => Response.json({ file: 'https://akhls.streetvoice.com.example.com/music/sound.m3u8' })));
+        const source = await musicSquareProvider.playback!.getAudioSource({
+            id: 'streetvoice-194512', name: 'StreetVoice', artists: [], durationMs: 252_000,
+            album: { id: '', name: '', coverUrl: '' },
+            sourceRef: { kind: 'online', providerId: 'musicsquare', mediaId: 'streetvoice-194512' },
+        }, 'standard');
+        expect(source).toBeNull();
+    });
+
     it('keeps the original source and only lists openly playable Audius tracks', async () => {
         const publicTrack = { id: 'example', title: 'Full track', is_streamable: true, access: { stream: true } };
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({

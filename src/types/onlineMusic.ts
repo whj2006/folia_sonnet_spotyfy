@@ -520,6 +520,8 @@ export interface OnlinePlaybackProvider {
     getAudioSource(song: SongResult, quality: AudioQualityPreference): Promise<ProviderAudioSource | null>;
     /** A ready HTTP URL the Android queue may play without asking a suspended WebView. */
     getNativeQueueAudioUrl?(song: SongResult): string | null;
+    /** A track ID the Android gateway can resolve without a URL from the WebView. */
+    getNativeQueueSongId?(song: SongResult): string | null;
     /** An audio file the provider made available for user-initiated saving. */
     getDownloadUrl?(song: SongResult): string | null;
     /**

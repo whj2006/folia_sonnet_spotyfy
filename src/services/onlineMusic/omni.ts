@@ -1362,6 +1362,11 @@ export const omni = {
         return ref.kind === 'online' ? getOnlineMusicProvider(ref.providerId)?.playback?.getNativeQueueAudioUrl?.(song) ?? null : null;
     },
 
+    getNativeQueueSongId(song: SongResult): string | null {
+        const ref = getPlaybackSourceRef(song);
+        return ref.kind === 'online' ? getRegisteredOnlineMusicProvider(ref.providerId)?.playback?.getNativeQueueSongId?.(song) ?? null : null;
+    },
+
     getSongDownloadUrl(song: SongResult): string | null {
         const ref = getPlaybackSourceRef(song);
         return ref.kind === 'online' ? getOnlineMusicProvider(ref.providerId)?.playback?.getDownloadUrl?.(song) ?? null : null;

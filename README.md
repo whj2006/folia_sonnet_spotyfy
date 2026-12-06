@@ -12,9 +12,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 **0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-multi-source-search-0.7.30.0/Folia-Android-Multi-Source-Search-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-multi-source-search-0.7.30.0)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-streetvoice-0.7.30.0/Folia-Android-StreetVoice-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-streetvoice-0.7.30.0)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/tree/android-multi-source-search-0.7.30.0) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-multi-source-search-0.7.30.0/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/tree/android-streetvoice-0.7.30.0) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-streetvoice-0.7.30.0/LICENSE)
 
 ## Spotify 配置
 
@@ -38,11 +38,11 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## 本版更新
 
-打开「搜索 → 多源搜索」即可勾选音源，结果标为「多源搜索 · 音源名」。安卓版内置 Audius 公开曲目和 iTunes 试听，手机联网即可选源和搜索，无需登录或填写服务器地址。iTunes 的中文关键词优先使用台湾目录。
+打开「搜索 → 多源搜索」即可勾选音源，结果标为「多源搜索 · 音源名」。安卓版默认搜索街声（StreetVoice）和 Audius 的公开可播放曲目。街声可播放上传者公开提供的完整音频，结果保留上传者名称。还可以勾选 iTunes 搜索试听，中文关键词使用台湾目录。手机联网即可使用，无需登录或填写服务器地址。
 
 在「设置 → 音源」可启用或停用各平台。支持免登录匹配的音源还可设为「只用于匹配」，隐藏搜索和登录入口，保留歌词或歌曲信息匹配。停用前已有的歌单和队列条目会保留。
 
-[上一版发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-music-sanctuary-direct-0.7.30.0)
+[上一版发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-multi-source-search-0.7.30.0)
 
 ## 贡献者与许可证
 

@@ -128,6 +128,9 @@ class MusicGateway private constructor() {
                 if ("feiniu" == providerId) {
                     return feiniuPlayUrl(songId)
                 }
+                if ("musicsquare" == providerId) {
+                    return StreetVoiceTransport.resolvePlayUrl(songId)
+                }
             } catch (error: Throwable) {
                 Log.w(TAG, "resolvePlayUrl failed (" + providerId + ")", error)
             }

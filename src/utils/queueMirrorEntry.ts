@@ -30,7 +30,7 @@ export const resolveLikeIdentity = (song: SongResult | null | undefined): {
     providerAlbumAudioId: string;
 } => {
     const sourceRef = song?.sourceRef?.kind === 'online' ? song.sourceRef : undefined;
-    if (!sourceRef) return { providerId: '', serverSongId: '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
+    if (!song || !sourceRef) return { providerId: '', serverSongId: '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
     /*
      * 视频站也要在这里认出来。
      *
@@ -86,7 +86,7 @@ export const resolveLikeIdentity = (song: SongResult | null | undefined): {
             providerAlbumAudioId: '',
         };
     }
-    return { providerId: String(sourceRef.providerId), serverSongId: '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
+    return { providerId: String(sourceRef.providerId), serverSongId: omni.getNativeQueueSongId(song) ?? '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
 };
 
 export const getMirrorDurationMs = (song: SongResult): number => {
