@@ -2,7 +2,6 @@ import type { SongResult } from '../types';
 import { getPlaybackSongKey } from './appPlaybackGuards';
 import { getProviderSongMetadata, getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../services/onlineMusic/songMetadata';
 import { isSongSourceEnabled } from '../services/onlineMusic/songAvailability';
-import { omni } from '../services/onlineMusic/omni';
 
 // src/utils/queueMirrorEntry.ts
 //
@@ -30,7 +29,7 @@ export const resolveLikeIdentity = (song: SongResult | null | undefined): {
     providerAlbumAudioId: string;
 } => {
     const sourceRef = song?.sourceRef?.kind === 'online' ? song.sourceRef : undefined;
-    if (!song || !sourceRef) return { providerId: '', serverSongId: '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
+    if (!sourceRef) return { providerId: '', serverSongId: '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
     /*
      * 视频站也要在这里认出来。
      *
@@ -86,7 +85,7 @@ export const resolveLikeIdentity = (song: SongResult | null | undefined): {
             providerAlbumAudioId: '',
         };
     }
-    return { providerId: String(sourceRef.providerId), serverSongId: omni.getNativeQueueSongId(song) ?? '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
+    return { providerId: String(sourceRef.providerId), serverSongId: '', providerMid: '', providerHash: '', providerAlbumAudioId: '' };
 };
 
 export const getMirrorDurationMs = (song: SongResult): number => {
@@ -150,7 +149,6 @@ export const buildQueueMirrorEntry = (
     const identity = resolveLikeIdentity(song);
     const likeState = likeStateOf?.(song);
     const sourceDisabled = !isSongSourceEnabled(song);
-    const url = sourceDisabled ? null : omni.getNativeQueueAudioUrl(song);
     return {
         songKey: getPlaybackSongKey(song),
         title: song.name || '',
@@ -163,7 +161,6 @@ export const buildQueueMirrorEntry = (
         providerMid: identity.providerMid,
         providerHash: identity.providerHash,
         providerAlbumAudioId: identity.providerAlbumAudioId,
-        ...(url ? { url } : {}),
         ...(sourceDisabled ? { sourceDisabled: true } : {}),
         liked: likeState?.liked ?? false,
         canLike: likeState?.canLike ?? false,

@@ -128,9 +128,6 @@ class MusicGateway private constructor() {
                 if ("feiniu" == providerId) {
                     return feiniuPlayUrl(songId)
                 }
-                if ("musicsquare" == providerId) {
-                    return MusicSquareGuestTransport.resolvePlayUrl(songId) ?: StreetVoiceTransport.resolvePlayUrl(songId)
-                }
             } catch (error: Throwable) {
                 Log.w(TAG, "resolvePlayUrl failed (" + providerId + ")", error)
             }
@@ -1047,7 +1044,7 @@ class MusicGateway private constructor() {
          * （它的音频流认 music-token，不认就不给字节）。其余平台回空表。
          */
         /** 和 FoliaBilibiliPlugin 里那一份保持一致：同一个站，不该因为入口不同而回不同结果。 */
-        internal const val BILIBILI_USER_AGENT =
+        private const val BILIBILI_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/120.0.0.0 Mobile Safari/537.36"
 

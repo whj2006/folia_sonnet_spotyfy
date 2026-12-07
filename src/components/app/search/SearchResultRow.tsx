@@ -10,8 +10,6 @@ import { canResolveSongCatalogRef } from '../../../services/onlineMusic/catalogR
 import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetadata';
 import { getPlaybackSourceRef } from '../../../utils/appPlaybackGuards';
 import { omni } from '../../../services/onlineMusic/omni';
-import { AVAILABLE_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
-import { MusicSquareDownloadButton } from '../musicSquare/MusicSquareDownloadButton';
 
 // src/components/app/search/SearchResultRow.tsx
 
@@ -51,18 +49,9 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
 }) => {
     const { t } = useTranslation();
     const source = getPlaybackSourceRef(track);
-    const square = source.kind === 'online' && source.providerId === MUSIC_SQUARE_ID ? source.providerData : null;
-    const squareDescriptor = AVAILABLE_MUSIC_SQUARE_SOURCES.find(item => item.id === square?.sourceId);
-    const squareLabel = squareDescriptor
-        ? t(squareDescriptor.labelKey, { defaultValue: squareDescriptor.label })
-        : typeof square?.label === 'string' ? square.label.trim() : '';
-    const squareSource = squareLabel
-        ? t('musicSquare.resultSource', { source: squareLabel }) : square ? t('musicSquare.title') : null;
-    const squareBlocked = square?.playable === false;
-    const isUnavailable = isSongUnavailable(track) || squareBlocked;
-    const songTag = getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
-    const tag = squareBlocked ? t('musicSquare.unplayable') : songTag || (square?.preview === true ? t('musicSquare.preview') : '');
-    const resultSource = squareSource ?? (source.kind === 'online' ? omni.getProviderLabel(source.providerId) : null);
+    const isUnavailable = isSongUnavailable(track);
+    const tag = getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
+    const resultSource = source.kind === 'online' ? omni.getProviderLabel(source.providerId) : null;
     const metadata = getProviderSongMetadata(track);
     const coverUrl = getSizedCoverUrl(metadata.coverUrl, 120);
     const artists = metadata.artists;
@@ -163,7 +152,6 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                 <span className="hidden shrink-0 font-mono text-xs opacity-40 sm:block">
                     {formatDuration(metadata.durationMs)}
                 </span>
-                {!isUnavailable && typeof squareSource === 'string' && <MusicSquareDownloadButton track={track} />}
                 {/* 行尾的三颗与队列那颗一样，宽屏上悬停或键盘聚焦这一行才出现（search.css 的 .search-row-action）。 */}
                 {!isUnavailable && onCollectTrack && (
                     <button

@@ -13,7 +13,9 @@ const UNKNOWN: ProviderSongAvailability = { state: 'unknown' };
 /** Disabled online sources stay in the library but cannot be played. */
 export const isSongSourceEnabled = (song: SongResult): boolean => {
     const source = getPlaybackSourceRef(song);
-    return source.kind !== 'online' || getOnlineSourceMode(source.providerId) === 'enabled';
+    // 旧歌单和会话保留曲目信息，已移除的音源不能恢复播放。
+    return source.kind !== 'online'
+        || (source.providerId !== 'musicsquare' && getOnlineSourceMode(source.providerId) === 'enabled');
 };
 
 // Resolves provider-owned availability without exposing provider-specific fields to UI code.

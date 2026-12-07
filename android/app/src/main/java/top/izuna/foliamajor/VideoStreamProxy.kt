@@ -314,12 +314,7 @@ object VideoStreamProxy {
     ): Boolean {
         val builder = Request.Builder().url(url)
         headers.forEach { (name, value) -> builder.header(name, value) }
-        if (range != null) {
-            // 某些 CDN 不受理无上界的 Range。只有登记时指定了上界的流才补齐播放器的开放范围。
-            val defaultEnd = headers["Range"]?.substringAfter("bytes=0-", "")?.takeIf { it.toLongOrNull() != null }
-            val upstream = if (defaultEnd != null && openRange.matches(range)) range + defaultEnd else range
-            builder.header("Range", upstream)
-        }
+        if (range != null) builder.header("Range", range)
 
         val response: Response = client.newCall(builder.build()).execute()
         response.use { opened ->
@@ -367,8 +362,6 @@ object VideoStreamProxy {
             return true
         }
     }
-
-    private val openRange = Regex("bytes=[0-9]+-")
 
     private fun copyStream(source: InputStream, target: OutputStream) {
         val buffer = ByteArray(64 * 1024)

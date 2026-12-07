@@ -8,7 +8,6 @@ import {
     useLibraryAccountSelector,
 } from '../../library/core/account/useLibraryAccount';
 import { omni } from '../../services/onlineMusic/omni';
-import { MUSIC_SQUARE_ID } from '../../services/onlineMusic/musicsquare/musicSquareContract';
 import { useKitReducedMotion } from '../modal/settings/kit/motion';
 import { loginDoneLanding, loginDonePlays } from './done/loginDoneFrame';
 import { createLoginHostState } from './loginHostState';
@@ -37,7 +36,7 @@ const LoginHost: React.FC<LoginHostProps> = ({ account }) => {
     const isOpen = useLoginWindowStore(state => state.isOpen);
     const origin = useLoginWindowStore(state => state.origin);
     const { providers, activeProviderId } = useLibraryAccountProviders(account);
-    const rows = useMemo(() => orderRows(providers.filter(provider => provider.providerId !== MUSIC_SQUARE_ID), activeProviderId), [providers, activeProviderId]);
+    const rows = useMemo(() => orderRows(providers, activeProviderId), [providers, activeProviderId]);
     const login = useLibraryAccountLogin(account);
     const completion = useLibraryAccountSelector(account, selectCompletion);
     const syncingProviderId = useLibraryAccountSelector(account, selectAccountSyncProviderId);

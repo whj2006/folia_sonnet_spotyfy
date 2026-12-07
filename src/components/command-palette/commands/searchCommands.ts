@@ -1,12 +1,8 @@
-import { Disc3, History, Search } from 'lucide-react';
+import { History, Search } from 'lucide-react';
 import type { SearchSource } from '../../../stores/useSearchNavigationStore';
 import type { CommandPaletteCommand, CommandPaletteContext, CommandPaletteMatch, CommandPaletteSearchSource } from '../types';
 import type { CommandPaletteSurface } from '../surfaces/types';
 import { normalizeSearchHistoryQuery } from '../../../utils/searchHistory';
-import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
-import { omni } from '../../../services/onlineMusic/omni';
-import { openMusicSquareSearch } from '../../../stores/useSearchNavigationStore';
-import { createToggleCommand } from '../commandFactories';
 
 // src/components/command-palette/commands/searchCommands.ts
 // Commands in the `search` group: run a query against one music source and navigate to results.
@@ -165,13 +161,6 @@ const createSearchCommand = (
 };
 
 export const searchCommands: CommandPaletteCommand[] = [
-    createToggleCommand('open-music-square', 'search', 'Multi-source search', 'Choose music sources and search', ['MusicSquare', 'musicdl', '多源搜索', '音乐圣地', '音乐广场'], context => {
-        const query = openMusicSquareSearch('player');
-        context.search.navigateToSearch({ query, sourceTab: MUSIC_SQUARE_ID, returnView: 'player' });
-    }, {
-        icon: Disc3,
-        isAvailable: () => omni.getProviderSearchKinds(MUSIC_SQUARE_ID).includes('song'),
-    }),
     createSearchCommand('search-current', 'Search songs', 'Search songs in the current source', ['search', 'find', 'song', '搜索', '搜歌'], context => context.search.currentSearchSourceTab, { executeShortcut: 'f' }),
     createSearchCommand('search-local', 'Search local songs', 'Search local library', ['local', 'local search', 'search local', '本地', '本地音乐'], () => 'local'),
     createSearchCommand('search-navidrome', 'Search Navidrome songs', 'Search Navidrome library', ['navi', 'navidrome', 'search navidrome', '导航', '服务器'], () => 'navidrome'),

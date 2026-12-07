@@ -7,7 +7,7 @@ import { buildQueueMirrorEntry } from '@/utils/queueMirrorEntry';
 import type { SongResult } from '@/types';
 
 const qqSong: SongResult = {
-    id: 'song', name: 'Song', artists: [], album: { id: '', name: '' },
+    id: 'song', name: 'Song', durationMs: 180_000, artists: [], album: { id: '', name: '' },
     sourceRef: { kind: 'online', providerId: 'qq', mediaId: 'song' },
 };
 
@@ -39,8 +39,18 @@ describe('online source modes', () => {
         expect(buildQueueMirrorEntry(qqSong).sourceDisabled).toBeUndefined();
     });
 
-    it('does not offer matching-only to services with account-only lyrics or no matching capability', () => {
+    it('does not offer matching-only to services with account-only lyrics', () => {
         expect(omni.setSourceMode('spotify', 'matching')).toBe(false);
-        expect(omni.setSourceMode('musicsquare', 'matching')).toBe(false);
+    });
+
+    it('does not register the retired source and keeps saved songs marked unavailable', async () => {
+        const savedSong: SongResult = {
+            ...qqSong, sourceRef: { kind: 'online', providerId: 'musicsquare', mediaId: 'saved-track' },
+        };
+        expect(omni.getSourceSettings().some(source => source.id === 'musicsquare')).toBe(false);
+        expect(omni.setSourceMode('musicsquare', 'enabled')).toBe(false);
+        expect(await omni.searchProviderSongs('musicsquare', 'song', { limit: 10, offset: 0 })).toMatchObject({ items: [] });
+        expect(isSongUnavailable(savedSong)).toBe(true);
+        expect(buildQueueMirrorEntry(savedSong)).toMatchObject({ providerId: 'musicsquare', sourceDisabled: true });
     });
 });

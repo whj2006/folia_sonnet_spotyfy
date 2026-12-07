@@ -1,4 +1,3 @@
-import { MUSIC_SQUARE_ID } from './musicsquare/musicSquareContract';
 import { getOnlineSourceMode, useOnlineSourceSettingsStore, type OnlineSourceMode } from '../../stores/useOnlineSourceSettingsStore';
 import { DEFAULT_PERSONAL_FM_CATALOG } from './fmModes';
 import type { PersonalFmCatalog } from '../../types/personalFm';
@@ -159,10 +158,9 @@ const noteAudioSourceLevel = (url: string, handedOut: HandedOutAudioSource): voi
 
 const activeProviderId = (): OmniProviderId => {
     const storedProviderId = useOnlineProviderAccountStore.getState().activeProviderId;
-    if (storedProviderId !== MUSIC_SQUARE_ID && getOnlineMusicProvider(storedProviderId)) return storedProviderId;
+    if (getOnlineMusicProvider(storedProviderId)) return storedProviderId;
     if (getOnlineMusicProvider(DEFAULT_ONLINE_PROVIDER_ID)) return DEFAULT_ONLINE_PROVIDER_ID;
-    return listOnlineMusicProviders().find(provider => provider.id !== MUSIC_SQUARE_ID
-        && provider.getAvailability?.().configured !== false)?.id ?? DEFAULT_ONLINE_PROVIDER_ID;
+    return listOnlineMusicProviders().find(provider => provider.getAvailability?.().configured !== false)?.id ?? DEFAULT_ONLINE_PROVIDER_ID;
 };
 
 const NO_CAPABILITIES: OmniProviderCapabilities = {
@@ -1354,23 +1352,7 @@ export const omni = {
      * 这些平台在自己的 provider 上标了 `audioResolvedByWeb`。
      */
     needsWebResolvedAudio(song: SongResult): boolean {
-        const playback = providerForSong(song).playback;
-        return Boolean(playback?.audioResolvedByWeb && !playback.getNativeQueueSongId?.(song));
-    },
-
-    getNativeQueueAudioUrl(song: SongResult): string | null {
-        const ref = getPlaybackSourceRef(song);
-        return ref.kind === 'online' ? getOnlineMusicProvider(ref.providerId)?.playback?.getNativeQueueAudioUrl?.(song) ?? null : null;
-    },
-
-    getNativeQueueSongId(song: SongResult): string | null {
-        const ref = getPlaybackSourceRef(song);
-        return ref.kind === 'online' ? getRegisteredOnlineMusicProvider(ref.providerId)?.playback?.getNativeQueueSongId?.(song) ?? null : null;
-    },
-
-    getSongDownloadUrl(song: SongResult): string | null {
-        const ref = getPlaybackSourceRef(song);
-        return ref.kind === 'online' ? getOnlineMusicProvider(ref.providerId)?.playback?.getDownloadUrl?.(song) ?? null : null;
+        return Boolean(providerForSong(song).playback?.audioResolvedByWeb);
     },
 
     async getAudioSource(song: SongResult, quality: AudioQualityPreference): Promise<OmniAudioSource | null> {

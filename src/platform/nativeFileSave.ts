@@ -27,7 +27,6 @@ type SaveFilePayload = {
 
 type SaveFilePlugin = {
     saveFile?: (options: SaveFilePayload) => Promise<SaveFileResponse>;
-    saveFileFromPath?: (options: { fileName: string; mimeType: string; sourcePath: string }) => Promise<SaveFileResponse>;
 };
 
 /** 'saved' 存好了 / 'cancelled' 用户自己关掉了选择器 / 'unavailable' 这一端没有这个能力。 */
@@ -80,17 +79,4 @@ export const saveFileWithSystemPicker = async (options: {
         // 写失败也算「这一趟没存成」，但不该冒成「没有歌词」：调用方据此不弹错误提示。
         return 'cancelled';
     }
-};
-
-/** 导出已在应用缓存中的文件，避免把音频或视频转成 base64 送过原生桥。 */
-export const savePathWithSystemPicker = async (options: {
-    fileName: string;
-    mimeType: string;
-    sourcePath: string;
-}): Promise<SaveFileOutcome> => {
-    if (!isCapacitorAndroid()) return 'unavailable';
-    const plugin = getPlugin();
-    if (!plugin?.saveFileFromPath) return 'unavailable';
-    const response = await plugin.saveFileFromPath(options);
-    return response.saved === true ? 'saved' : 'cancelled';
 };

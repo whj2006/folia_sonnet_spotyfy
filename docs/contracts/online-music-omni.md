@@ -1,7 +1,5 @@
 # 在线音乐 omni 能力契约
 
-多源搜索通过 `musicsquare` provider 搜索咪咕音乐、酷狗音乐和 B 站 MV 的公开音频。新曲目使用独立访客适配器，播放时由 Folia 的原生队列取流。旧源的已收藏曲目仍可按原曲目 ID 读取。 [旧服务说明](../../deploy/musicsquare/README.md)
-
 `src/services/onlineMusic/omni.ts` 是普通在线歌曲数据的**唯一公开入口**：搜索、播放地址、歌词、歌单、账户、跨平台解析都从这里进（`omni.ts:79-80`；`AGENTS.md`「在线歌曲只走 omni」）。各平台的请求细节、上游库、接入步骤不在这里抄 —— 见 [`src/services/onlineMusic/README.md`](../../src/services/onlineMusic/README.md)（分层图、接入新平台、汽水与各平台能力）与 [`UPSTREAMS.md`](../../src/services/onlineMusic/UPSTREAMS.md)（每个平台靠哪个库、版本钉在哪）。
 
 本文只写：**omni 对调用方保证什么、各平台必须实现什么、坏了怎么表达。**

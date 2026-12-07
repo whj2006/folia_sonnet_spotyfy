@@ -979,10 +979,6 @@ export default {
                 "title": "触屏思索按钮",
                 "description": "显示或隐藏触屏右上角那颗灯泡"
             },
-            "open-music-square": {
-                "title": "多源搜索",
-                "description": "选择音源并搜索音乐"
-            },
             "search-current": {
                 "title": "搜索歌曲",
                 "description": "在当前来源搜索歌曲"
@@ -1121,7 +1117,7 @@ export default {
             },
             "source-mode": {
                 "title": "切换音源模式",
-                "description": "输入音源和模式，例如 musicsquare enabled"
+                "description": "输入音源和模式，例如 source-id enabled"
             },
             "settings-source-modes": {
                 "title": "音源设置",
@@ -3288,23 +3284,6 @@ export default {
         "login": "账号登录",
         "library": "账号歌单",
         "unavailable": "音源未启用"
-    },
-    "musicSquare": {
-        "sourceLabels": {
-            "migu": "咪咕音乐",
-            "kugou": "酷狗音乐",
-            "bilibili": "B 站 MV"
-        },
-        "resultSource": "多源搜索 · {{source}}",
-        "preview": "试听",
-        "title": "多源搜索",
-        "open": "打开多源搜索",
-        "search": "搜索所选音源",
-        "sources": "已选 {{selected}} / {{total}} 个音源",
-        "clear": "清空选择",
-        "download": "下载音频",
-        "unplayable": "无法直接播放",
-        "downloadFailed": "无法下载这首歌"
     },
     "login": {
         "title": "登录",

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import type { SearchKind, SearchSource } from '../../../stores/useSearchNavigationStore';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { omni } from '../../../services/onlineMusic/omni';
-import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 
 // src/components/app/search/SearchTabs.tsx
 // 搜索页的两排页签：来源（下面一道色条滑过去）与种类（大字，前面一个实心方块滑过去）。只有一种可搜时不画种类那排。
@@ -31,7 +30,6 @@ export const useSearchSourceLabel = () => {
         if (source === 'navidrome') return t('search.sourceNavidrome');
         // B 站搜的是视频，点一条直接在播放页当背景放。
         if (source === 'bilibili') return t('search.sourceBilibili');
-        if (source === MUSIC_SQUARE_ID) return t('musicSquare.title');
         return omni.getProviderLabel(source);
     };
 };
@@ -56,8 +54,8 @@ const SearchTabs: React.FC<SearchTabsProps> = ({ sources, source, kinds, kind, o
             <nav className="search-sources" aria-label={t('search.sources')}>
                 {sources.map(item => (
                     <button
-                        key={item}
                         type="button"
+                        key={item}
                         onClick={() => {
                             if (item !== source) onSelectSource(item);
                         }}

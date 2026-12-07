@@ -16,7 +16,6 @@ import { getStoredString, setStoredString } from './storagePrimitives';
 import { isLocalPlaybackSong, isNavidromePlaybackSong } from '../utils/appPlaybackGuards';
 import { listAiCloudCacheSongs } from '../services/aiCloudCache';
 import { resolveCloudThemeSong } from '../library/core/collection/resource/cloudThemeCollectionDeps.service';
-import { MUSIC_SQUARE_ID } from '../services/onlineMusic/musicsquare/musicSquareContract';
 
 const LAST_HOME_VIEW_TAB_KEY = 'last_home_view_tab';
 /** 搜索历史：字符串数组的 JSON，最近的在前。列表的规则（去重、淘汰）在 utils/searchHistory.ts。 */
@@ -337,7 +336,7 @@ const searchAllSources = async (
     onPartial?: SearchPartialSink,
 ): Promise<SearchExecutionResult> => {
     const providerIds = omni.getProviderSummaries()
-        .filter(summary => summary.providerId !== MUSIC_SQUARE_ID && omni.getProviderCapabilities(summary.providerId).search)
+        .filter(summary => omni.getProviderCapabilities(summary.providerId).search)
         .map(summary => summary.providerId);
     // 每家匀一点：四家各要一整页就是 120 条，第一屏根本翻不到那么远。
     const perProvider = Math.max(8, Math.ceil(limit / Math.max(1, providerIds.length)));
@@ -792,10 +791,3 @@ useOnlineSourceSettingsStore.subscribe((state, previous) => {
     for (const id of changed) search.invalidateSearchSource(id as OnlineProviderId);
     if (changed.length) search.invalidateSearchSource('all');
 });
-
-/** 从命令面板或搜索来源进入同一页签，保留输入词和返回去处。 */
-export const openMusicSquareSearch = (returnView?: SearchReturnView): string => {
-    const search = useSearchNavigationStore.getState();
-    search.restoreSearch({ query: search.searchQuery, sourceTab: MUSIC_SQUARE_ID, kind: 'song', returnView: returnView ?? search.searchReturnView });
-    return search.searchQuery;
-};

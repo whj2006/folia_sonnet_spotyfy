@@ -38,7 +38,6 @@ exports[`command palette registry contract > keeps the registered command order 
   "artist-retry-albums",
   "artist-edit-entity",
   "artist-open-all-songs",
-  "open-music-square",
   "search-current",
   "search-local",
   "search-navidrome",

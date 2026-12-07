@@ -23,7 +23,6 @@ import { bilibiliProvider } from '../bilibili/bilibiliProvider';
 // 上游 fnmusic 那份没有 import：注册的是本 fork 的 feiniu，见文件末尾的说明。
 import { feiniuProvider } from './feiniuProvider';
 import { installLxAudioRouting, lxmusicProvider } from './lxmusic/lxmusicProvider';
-import { musicSquareProvider } from './musicsquare/musicSquareProvider';
 
 // src/services/onlineMusic/providerRegistry.ts
 
@@ -172,7 +171,6 @@ registerOnlineMusicProvider(appleMusicProvider);
 registerOnlineMusicProvider(feiniuProvider);
 // 洛雪音源：用户导入的自定义音源聚合 provider（搜索复用原生 provider，播放 / 歌词用导入的音源续地址）。
 registerOnlineMusicProvider(lxmusicProvider);
-registerOnlineMusicProvider(musicSquareProvider);
 // 装上 omni 的「取地址之前」扩展点：导入音源后，其它 provider 的歌也先问音源，
 // 音源交不出地址才回落到各家自己的播放接口。没导入音源时这层直接让路。
 installLxAudioRouting();

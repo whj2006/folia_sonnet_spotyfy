@@ -1099,17 +1099,13 @@ export default {
                 "title": "Độ ưu tiên định dạng tệp lời nội bộ",
                 "description": "Chọn định dạng ưu tiên khi bài hát có nhiều tệp lời"
             },
-            "open-music-square": {
-                "title": "Tìm kiếm đa nguồn",
-                "description": "Chọn nguồn nhạc và tìm kiếm"
-            },
             "settings-source-modes": {
                 "title": "Cài đặt nguồn nhạc",
                 "description": "Mở cài đặt nguồn nhạc"
             },
             "source-mode": {
                 "title": "Đổi chế độ nguồn nhạc",
-                "description": "Nhập nguồn và chế độ, ví dụ musicsquare enabled"
+                "description": "Nhập nguồn và chế độ, ví dụ source-id enabled"
             },
             "settings-integration": {
                 "title": "Cài đặt tích hợp",
@@ -7311,23 +7307,6 @@ export default {
         "login": "Đăng nhập",
         "library": "Danh sách phát cá nhân",
         "unavailable": "Nguồn nhạc chưa bật"
-    },
-    "musicSquare": {
-        "sourceLabels": {
-            "migu": "Migu Music",
-            "kugou": "Kugou Music",
-            "bilibili": "MV Bilibili"
-        },
-        "title": "Tìm kiếm đa nguồn",
-        "resultSource": "Tìm kiếm đa nguồn · {{source}}",
-        "preview": "Nghe thử",
-        "open": "Mở tìm kiếm đa nguồn",
-        "search": "Tìm trong các nguồn đã chọn",
-        "sources": "Nguồn nhạc ({{selected}}/{{total}})",
-        "clear": "Bỏ chọn",
-        "unplayable": "Không thể phát",
-        "download": "Tải bài hát",
-        "downloadFailed": "Không thể tải bài hát"
     },
     "navidrome": {
         "title": "Navi",

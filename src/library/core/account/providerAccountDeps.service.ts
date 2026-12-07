@@ -1,4 +1,3 @@
-import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 import { omni } from '../../../services/onlineMusic/omni';
 import { dropLoginRequestLimits } from '../../../services/onlineMusic/login/loginRequestLimit';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
@@ -51,7 +50,7 @@ export const omniAccountAuthPort: LibraryAccountAuthPort = {
 
 /** provider 列表 × 账户 store；订阅同时听账户 store 与 provider 注册表。 */
 export const accountStorePort: LibraryAccountStorePort = {
-    listProviders: () => omni.getProviderSummaries().filter(provider => provider.providerId !== MUSIC_SQUARE_ID),
+    listProviders: () => omni.getProviderSummaries(),
     getProviderLabel: providerId => omni.getProviderLabel(providerId),
     getStoredActiveProviderId: () => useOnlineProviderAccountStore.getState().activeProviderId,
     setActiveProviderId: providerId => useOnlineProviderAccountStore.getState().setActiveProviderId(providerId),

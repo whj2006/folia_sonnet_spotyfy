@@ -188,7 +188,7 @@ export const settingsCommands: CommandPaletteCommand[] = [
         context => context.settings.toggleKeepProviderWordTiming(),
     ),
     createSettingsAnchorCommand('settings-local-lyric-format-order', 'Local lyric file format priority', 'Choose which format wins when a track has several lyric files', ['lyric format priority', 'lyric file order', 'lrc ttml priority', '本地歌词文件格式优先级', '歌词格式', '格式优先级', 'geciwenjiangeshi', 'gcgsyxj'], 'localLyricFormatOrder'),
-    createSettingsAnchorCommand('settings-source-modes', 'Music sources', 'Open music source settings', ['catalog settings', 'source management', '音源管理', '音源开关', '多源搜索', '音乐圣地'], 'sourceModes'),
+    createSettingsAnchorCommand('settings-source-modes', 'Music sources', 'Open music source settings', ['catalog settings', 'source management', '音源管理', '音源开关'], 'sourceModes'),
     defineCommand({
         id: 'source-mode',
         group: 'settings',
@@ -196,7 +196,7 @@ export const settingsCommands: CommandPaletteCommand[] = [
         description: 'Enter a music source and enabled, matching, or disabled',
         keywords: ['music source mode', 'enable source', 'disable source', '音源模式', '启用音源', '停用音源', '只用于匹配'],
         requiresInput: true,
-        placeholder: () => 'musicsquare enabled',
+        placeholder: () => 'source-id enabled',
         execute: input => {
             const match = input.trim().match(/^(.+?)\s+(enabled|matching|disabled)$/i);
             if (!match) return false;

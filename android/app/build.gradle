@@ -201,7 +201,6 @@ dependencies {
     // 只在「设置 → 原生播放」打开时被用到；关着的时候这一层不参与任何播放。
     // ⚠️ 版本改动要看 media3 的 release notes：1.x 之间 API 有移动。
     implementation "androidx.media3:media3-exoplayer:1.11.1"
-    implementation "androidx.media3:media3-exoplayer-hls:1.11.1"
     /*
      * Automix 的两个分析模型（beat_this 节拍分析、scnet 四轨分离）跑在原生这一侧。
      *

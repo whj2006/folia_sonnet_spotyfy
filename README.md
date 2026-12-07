@@ -10,11 +10,22 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## 下载 APK
 
-**0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。
+**0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-multi-source-originals-0.7.30.0/Folia-Android-Multi-Source-Originals-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-multi-source-originals-0.7.30.0)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup/Folia-Android-Spotify-0.7.30.0-cleanup-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-spotify-0.7.30.0-cleanup)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/tree/android-multi-source-originals-0.7.30.0) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-multi-source-originals-0.7.30.0/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup/Folia-Android-Spotify-0.7.30.0-cleanup-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-spotify-0.7.30.0-cleanup/LICENSE)
+
+## 当前功能
+
+| 功能 | 使用方式 |
+| --- | --- |
+| Spotify Connect | 在海报墙或歌词页操作播放、暂停、切歌和进度。用 Spotify 播放时，由 Spotify 发布系统媒体卡片。 |
+| 普通搜索与音源设置 | 在搜索页选择网易云音乐、QQ 音乐、酷狗、YouTube Music 等已配置的平台。访客搜索和播放权限以各平台为准。在「设置 → 音源」可启用或停用平台，支持免登录匹配的音源可选「只用于匹配」。 |
+| 本地音乐与歌词 | 从设备导入音频，或在本地曲库扫描音乐。可查看全屏歌词和海报墙，播放本地文件时可用本地歌词或在线匹配。 |
+| Folia 歌单 | 收藏在线、本地和 Navidrome 歌曲，整张转存平台歌单并从原歌单更新，支持歌单文件备份。 |
+| Navidrome | 连接自己的音乐服务器，搜索和播放曲库歌曲，并把它们加入 Folia 歌单。 |
+| 模组市场 | 浏览官方目录和 Awesome-Folia 项目，安装兼容的模组。 |
 
 ## Spotify 配置
 
@@ -35,14 +46,6 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 混合歌单可使用 Folia JSON 备份。导出的文件包含曲目信息与来源。换设备后，Navidrome 歌曲需要连接到原来的服务器，第一次从文件记载的原歌单更新时会显示确认窗口。纯本地歌单仍使用 M3U8。
 
 安卓模组市场使用 Folia 官方目录，支持按类别浏览、查看 Awesome-Folia 项目与兼容性。安装市场内的模组时会核验包的身份、版本、签名和摘要。需要 Folium 2 的模组须使用支持该接口的宿主。
-
-## 本版更新
-
-打开「搜索 → 多源搜索」即可勾选音源，结果标为「多源搜索 · 音源名」。安卓版默认全选咪咕音乐、酷狗音乐和 B 站 MV。前两家只使用向游客开放的完整版，现场版保留版本名称。B 站 MV 播放的是公开投稿的音轨，保留视频标题。手机联网即可使用，无需登录或填写服务器地址。
-
-在「设置 → 音源」可启用或停用各平台。支持免登录匹配的音源还可设为「只用于匹配」，隐藏搜索和登录入口，保留歌词或歌曲信息匹配。停用前已有的歌单和队列条目会保留。
-
-[上一版发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-streetvoice-0.7.30.0-r2)
 
 ## 贡献者与许可证
 
@@ -151,7 +154,7 @@ Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器�
 
 ## 范围与限制
 
-- Android 容器基于 Capacitor。不承诺本地音乐扫描、Android Auto 或应用商店发布支持。
+- Android 容器基于 Capacitor。Android Auto 和应用商店发布暂未纳入此分支。
 - 音乐锁屏注册的是真正的锁屏页面（Activity），部分 ROM 会拦「后台弹出界面」，需要在系统设置里  
   给本应用开「锁屏显示」；那种机型上该项无效。
 - 原生锁屏歌词只在 ColorOS 16+ 上生效，由 ROM 决定是否渲染，别的机型上是空操作。

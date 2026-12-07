@@ -963,10 +963,6 @@ export default {
                 "title": "Ponder button on touch",
                 "description": "Show or hide the lightbulb in the top-right corner on touch devices"
             },
-            "open-music-square": {
-                "title": "Multi-source search",
-                "description": "Choose music sources and search"
-            },
             "search-current": {
                 "title": "Search songs",
                 "description": "Search songs in the current source"
@@ -1105,7 +1101,7 @@ export default {
             },
             "source-mode": {
                 "title": "Change music source mode",
-                "description": "Enter a source and mode, for example musicsquare enabled"
+                "description": "Enter a source and mode, for example source-id enabled"
             },
             "settings-source-modes": {
                 "title": "Music sources",
@@ -3276,23 +3272,6 @@ export default {
         "login": "Sign-in",
         "library": "Account playlists",
         "unavailable": "Source is disabled"
-    },
-    "musicSquare": {
-        "sourceLabels": {
-            "migu": "Migu Music",
-            "kugou": "Kugou Music",
-            "bilibili": "Bilibili MVs"
-        },
-        "resultSource": "Multi-source search · {{source}}",
-        "preview": "Preview",
-        "title": "Multi-source search",
-        "open": "Open multi-source search",
-        "search": "Search selected sources",
-        "sources": "{{selected}} of {{total}} sources selected",
-        "clear": "Clear selection",
-        "download": "Download audio",
-        "unplayable": "No direct audio",
-        "downloadFailed": "Could not download this track"
     },
     "login": {
         "title": "Log in",

@@ -239,9 +239,9 @@ export const PlatformColumn: React.FC<PlatformColumnProps> = ({ rows, chosenId, 
     const tall = lie === 'column';
 
     return (
-        <div className={`min-h-0 min-w-0 ${tall ? 'flex h-full w-full flex-col' : 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1'}`}>
+        <div className={`flex min-h-0 min-w-0 flex-col ${tall ? 'h-full w-full' : ''}`}>
             {rows.length >= SEARCH_FROM && (
-                <label className="st-t-fast col-span-2 mb-1.5 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-[var(--st-fill)] px-2.5 text-[color:var(--st-t3)] transition-shadow focus-within:shadow-[inset_0_0_0_1.5px_var(--st-line2)]">
+                <label className="st-t-fast mb-1.5 flex h-8 shrink-0 items-center gap-2 rounded-lg bg-[var(--st-fill)] px-2.5 text-[color:var(--st-t3)] transition-shadow focus-within:shadow-[inset_0_0_0_1.5px_var(--st-line2)]">
                     <Search size={14} className="shrink-0" />
                     <input
                         value={query}

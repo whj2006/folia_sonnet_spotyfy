@@ -963,10 +963,6 @@ export default {
                 "title": "Tombol Ponder di layar sentuh",
                 "description": "Tampilkan atau sembunyikan bohlam di sudut kanan atas pada perangkat sentuh"
             },
-            "open-music-square": {
-                "title": "Pencarian multisumber",
-                "description": "Pilih sumber dan cari musik"
-            },
             "search-current": {
                 "title": "Cari lagu",
                 "description": "Cari lagu di sumber saat ini"
@@ -1105,7 +1101,7 @@ export default {
             },
             "source-mode": {
                 "title": "Ubah mode sumber musik",
-                "description": "Masukkan sumber dan mode, misalnya musicsquare enabled"
+                "description": "Masukkan sumber dan mode, misalnya source-id enabled"
             },
             "settings-source-modes": {
                 "title": "Sumber musik",
@@ -3273,23 +3269,6 @@ export default {
         "login": "Login",
         "library": "Daftar putar akun",
         "unavailable": "Sumber nonaktif"
-    },
-    "musicSquare": {
-        "sourceLabels": {
-            "migu": "Migu Music",
-            "kugou": "Kugou Music",
-            "bilibili": "Video musik Bilibili"
-        },
-        "resultSource": "Pencarian multisumber · {{source}}",
-        "preview": "Pratinjau",
-        "title": "Pencarian multisumber",
-        "open": "Buka pencarian multisumber",
-        "search": "Cari di sumber terpilih",
-        "sources": "{{selected}} dari {{total}} sumber dipilih",
-        "clear": "Hapus pilihan",
-        "download": "Unduh audio",
-        "unplayable": "Audio langsung tidak tersedia",
-        "downloadFailed": "Gagal mengunduh lagu ini"
     },
     "login": {
         "title": "Masuk",
