@@ -308,7 +308,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     {t('search.retry')}
                                 </button>
                             </div>
-                        ) : resultCount === 0 ? (
+                        ) : resultCount === 0 && !hasMore ? (
                             <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
                                 <div className="search-void" aria-hidden="true" />
                                 <p className="text-sm font-semibold opacity-60">{t('home.noResults')}</p>

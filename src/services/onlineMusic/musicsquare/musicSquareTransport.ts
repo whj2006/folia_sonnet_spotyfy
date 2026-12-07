@@ -18,6 +18,16 @@ export const requestPublicMusicSquareJson = async (url: string, method: 'GET' | 
     return response.json() as Promise<unknown>;
 };
 
+// 只检查公开播放接口的跳转或媒体长度，避免搜索时读取音频文件。
+export const requestPublicMusicSquareHeaders = async (url: string, method: 'GET' | 'HEAD') => {
+    const headers = method === 'GET' ? { Range: 'bytes=0-31' } : undefined;
+    if (isCapacitorAndroid()) {
+        const response = await CapacitorHttp.request({ url, method, headers, disableRedirects: true, connectTimeout: 4500, readTimeout: 4500 });
+        return { status: response.status, headers: new Headers(response.headers) };
+    }
+    return fetch(url, { method, headers, redirect: 'manual', credentials: 'omit', signal: AbortSignal.timeout(4500) });
+};
+
 // 保留旧服务曲目的详情和播放路径。曲目 ID 不承载网址。
 export const isMusicSquareTrackId = (id: string) => /^[a-f0-9]{32}$/.test(id);
 

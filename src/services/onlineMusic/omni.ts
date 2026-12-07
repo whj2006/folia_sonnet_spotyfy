@@ -1354,7 +1354,8 @@ export const omni = {
      * 这些平台在自己的 provider 上标了 `audioResolvedByWeb`。
      */
     needsWebResolvedAudio(song: SongResult): boolean {
-        return Boolean(providerForSong(song).playback?.audioResolvedByWeb);
+        const playback = providerForSong(song).playback;
+        return Boolean(playback?.audioResolvedByWeb && !playback.getNativeQueueSongId?.(song));
     },
 
     getNativeQueueAudioUrl(song: SongResult): string | null {

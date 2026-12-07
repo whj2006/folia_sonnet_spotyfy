@@ -1,9 +1,8 @@
 import type { UnifiedSong } from '../../../types';
-import { OnlineProviderError, type OmniPage } from '../../../types/onlineMusic';
 import { MUSIC_SQUARE_ID, STREET_VOICE, STREET_VOICE_MEDIA_ID } from './musicSquareContract';
 import { requestPublicMusicSquareJson } from './musicSquareTransport';
 
-// 使用街声公开歌曲目录，点播时再取该曲目完整的 HLS 音频。
+// 保留旧街声收藏的详情和 HLS 播放。
 const API = 'https://streetvoice.com/api/v5';
 
 const record = (value: unknown): Record<string, unknown> => (
@@ -32,17 +31,6 @@ const normalizeStreetVoiceSong = (raw: unknown): UnifiedSong | null => {
             kind: 'online', providerId: MUSIC_SQUARE_ID, mediaId: id,
             providerData: { sourceId: STREET_VOICE.id, label: STREET_VOICE.label, preview: false },
         },
-    };
-};
-
-export const searchStreetVoiceSongs = async (query: string, limit: number, offset: number): Promise<OmniPage<UnifiedSong>> => {
-    const options = new URLSearchParams({ q: query, type: 'song', limit: String(limit), offset: String(offset) });
-    const response = record(await requestPublicMusicSquareJson(`${API}/search/?${options}`));
-    if (!Array.isArray(response.results)) throw new OnlineProviderError('invalid-response', 'StreetVoice search response is invalid', MUSIC_SQUARE_ID);
-    return {
-        items: response.results.flatMap(row => normalizeStreetVoiceSong(row) ?? []),
-        hasMore: Boolean(text(response.next)),
-        nextOffset: offset + limit,
     };
 };
 

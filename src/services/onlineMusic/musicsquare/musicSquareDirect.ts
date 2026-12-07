@@ -1,10 +1,11 @@
 import type { SongResult, UnifiedSong } from '../../../types';
 import { OnlineProviderError, type OmniPage } from '../../../types/onlineMusic';
-import { DIRECT_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID, STREET_VOICE, STREET_VOICE_MEDIA_ID } from './musicSquareContract';
-import { getStreetVoiceSong, searchStreetVoiceSongs } from './musicSquareStreetVoiceTransport';
+import { AVAILABLE_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID, STREET_VOICE_MEDIA_ID } from './musicSquareContract';
+import { getStreetVoiceSong } from './musicSquareStreetVoiceTransport';
+import { guestSongDetail, isGuestSongId, searchGuestSongs } from './musicSquareGuestTransport';
 import { requestPublicMusicSquareJson } from './musicSquareTransport';
 
-// Audius 只列公开可播曲目，iTunes 只提供商店试听。
+// 保留旧收藏与队列的详情和播放，新的搜索只查公开的完整曲目来源。
 const AUDIUS_TRACKS = 'https://api.audius.co/v1/tracks';
 const ITUNES = 'https://itunes.apple.com';
 const idPatterns = { audius: /^audius-([a-z\d]{1,32})$/i, itunes: /^itunes-(\d{1,20})$/ };
@@ -65,32 +66,18 @@ const audiusUrl = (path: string, query: Record<string, string> = {}) => (
 export const searchDirectMusicSquare = async (
     query: string, limit: number, offset: number, ids: readonly string[],
 ): Promise<OmniPage<UnifiedSong>> => {
-    const selected = DIRECT_MUSIC_SQUARE_SOURCES.filter(source => ids.includes(source.id));
+    const selected = AVAILABLE_MUSIC_SQUARE_SOURCES.filter(source => ids.includes(source.id));
     if (!selected.length) return { items: [], hasMore: false, nextOffset: offset };
-    const queries = selected.map(async ({ id }) => {
-        if (id === STREET_VOICE.id) return searchStreetVoiceSongs(query, limit, offset);
-        if (id === 'audius') {
-            const response = await request(audiusUrl('search', { query, limit: String(limit), offset: String(offset) }));
-            if (!Array.isArray(response.data)) throw new OnlineProviderError('invalid-response', 'Audius search response is invalid', MUSIC_SQUARE_ID);
-            return { items: response.data.flatMap(row => song('audius', record(row)) ?? []), hasMore: response.data.length >= limit };
-        }
-        const end = Math.min(200, offset + limit);
-        if (offset >= end) return { items: [], hasMore: false };
-        const params = new URLSearchParams({ term: query, entity: 'song', limit: String(end) });
-        // 中文歌名在台湾目录中更容易匹配到原版。
-        if (/\p{Script=Han}/u.test(query)) params.set('country', 'TW');
-        const response = await request(`${ITUNES}/search?${params}`);
-        if (!Array.isArray(response.results)) throw new OnlineProviderError('invalid-response', 'iTunes search response is invalid', MUSIC_SQUARE_ID);
-        return { items: response.results.slice(offset, end).flatMap(row => song('itunes', record(row)) ?? []),
-            hasMore: response.results.length >= end && end < 200 };
-    });
-    const results = await Promise.allSettled(queries);
+    // 各音源按页号分页，使用相同的分页大小。
+    const pageSize = Math.min(20, Math.max(1, limit));
+    const results = await Promise.allSettled(selected.map(({ id }) => searchGuestSongs(id, query, pageSize, offset)));
     const pages = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
     if (!pages.length) throw new OnlineProviderError('network', 'Music sources could not be reached', MUSIC_SQUARE_ID);
-    return { items: pages.flatMap(page => page.items), hasMore: pages.some(page => page.hasMore), nextOffset: offset + limit };
+    return { items: pages.flatMap(page => page.items), hasMore: pages.some(page => page.hasMore), nextOffset: offset + pageSize };
 };
 
 export const getDirectMusicSquareSong = async (id: string): Promise<UnifiedSong | null> => {
+    if (isGuestSongId(id)) return guestSongDetail(id);
     if (STREET_VOICE_MEDIA_ID.test(id)) return getStreetVoiceSong(id);
     const audius = idPatterns.audius.exec(id);
     if (audius) return song('audius', record((await request(audiusUrl(audius[1]))).data));

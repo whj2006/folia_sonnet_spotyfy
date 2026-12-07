@@ -7,6 +7,7 @@ import { isMusicSquareTrackId, musicSquareMediaUrl, musicSquareRequest } from '.
 import { getDirectMusicSquareAudio, getDirectMusicSquareSong, searchDirectMusicSquare } from './musicSquareDirect';
 import { MUSIC_SQUARE_ID, STREET_VOICE_MEDIA_ID } from './musicSquareContract';
 import { getStreetVoiceHlsUrl } from './musicSquareStreetVoiceTransport';
+import { guestNativeSongId, guestSongAudio, isGuestSongId } from './musicSquareGuestTransport';
 
 // 多源搜索的曲目按正常在线歌曲进入 Folia 队列、播放器与歌词流程。
 const NAME_KEY = 'musicSquare.title';
@@ -55,7 +56,8 @@ export const musicSquareProvider: OnlineMusicProvider = {
         getNativeQueueAudioUrl: song => getDirectMusicSquareAudio(song) ?? musicSquareMediaUrl(song, 'audio'),
         getNativeQueueSongId(song) {
             const ref = song.sourceRef;
-            return ref?.kind === 'online' && ref.providerId === MUSIC_SQUARE_ID && STREET_VOICE_MEDIA_ID.test(ref.mediaId) ? ref.mediaId : null;
+            if (ref?.kind !== 'online' || ref.providerId !== MUSIC_SQUARE_ID) return null;
+            return STREET_VOICE_MEDIA_ID.test(ref.mediaId) ? ref.mediaId : guestNativeSongId(song, ref.mediaId);
         },
         getDownloadUrl: song => musicSquareMediaUrl(song, 'download'),
         getAvailability(song) {
@@ -70,6 +72,10 @@ export const musicSquareProvider: OnlineMusicProvider = {
         },
         async getAudioSource(song) {
             const ref = song.sourceRef;
+            if (ref?.kind === 'online' && ref.providerId === MUSIC_SQUARE_ID && isGuestSongId(ref.mediaId)) {
+                const url = await guestSongAudio(song, ref.mediaId);
+                return url ? { url, quality: 'standard', fetchedAt: Date.now(), preview: false } : null;
+            }
             if (ref?.kind === 'online' && ref.providerId === MUSIC_SQUARE_ID && STREET_VOICE_MEDIA_ID.test(ref.mediaId)) {
                 const url = await getStreetVoiceHlsUrl(ref.mediaId);
                 return url ? { url, quality: 'standard', fetchedAt: Date.now(), preview: false } : null;

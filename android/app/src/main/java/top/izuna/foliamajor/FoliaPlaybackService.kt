@@ -22,6 +22,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 
 import top.izuna.foliamajor.coloros.ColorOsLyricBridge
+import top.izuna.foliamajor.online.MusicSquareGuestTransport
 import top.izuna.foliamajor.player.BackgroundWork
 import top.izuna.foliamajor.player.NativeLoopMode
 import top.izuna.foliamajor.player.NativeLyricPresentation
@@ -1096,11 +1097,8 @@ class FoliaPlaybackService : android.app.Service() {
         if (entry.sourceDisabled) return
         markPending(entry.songKey)
         val json = entry.toJson()
-        var url = entry.url
-        if (url.isEmpty()) {
-            url = resolvedUrlCache[entry.songKey] ?: ""
-        }
-        if (url.isNotEmpty()) {
+        val url = if (requiresFreshMirrorUrl(json)) null else entry.url.ifEmpty { resolvedUrlCache[entry.songKey].orEmpty() }
+        if (!url.isNullOrEmpty()) {
             // 装不上（播放器壳子不在）立刻把标记放下：留着它，这一首之后每一次 ended
             // 都会被当成「还在派发」丢掉，直到 45 秒的过期兜底才恢复。
             if (!nativePlayMirrorEntry(json, url)) markPending(null)
@@ -1184,11 +1182,8 @@ class FoliaPlaybackService : android.app.Service() {
             markPending(songKey)
             // 这一单开出去：此前在途的解析全部作废（见 resolveMirrorEntryAsync 的代次守卫）。
             val generation = beginDispatch()
-            var url = resolvedUrlCache.get(songKey)
-            if (url == null || url.isEmpty()) {
-                url = mirrorEntryUrl(entry)
-            }
-            if (url != null && !url.isEmpty()) {
+            val url = mirrorDispatchUrl(entry)
+            if (url != null) {
                 // 装不上就如实回 false：调用方（JS）据此回退 Web 全流程，别让界面先换歌。
                 val installed = nativePlayMirrorEntry(entry, url)
                 // 装不上 = JS 回退 Web 全流程接手，这一单的 pending 不能留下（#182 审查 M2）。
@@ -1462,16 +1457,13 @@ class FoliaPlaybackService : android.app.Service() {
                 return false
             }
             val songKey = entryKey
-            var url = if (songKey.isEmpty()) null else resolvedUrlCache.get(songKey)
-            if (url == null || url.isEmpty()) {
-                url = mirrorEntryUrl(entry)
-            }
+            val url = mirrorDispatchUrl(entry)
             // 先占位再决定要不要异步解析，与上面按 songKey 定位那条路径一致：
             // 解析期间用户又按了下一首的话，这一单的代次已经变了，回来的那份被守卫丢掉。
             mirroredIndex = wrapped
             markPending(songKey)
             val generation = beginDispatch()
-            if (url != null && !url.isEmpty()) {
+            if (url != null) {
                 nativePlayMirrorEntry(entry, url)
                 /*
                  * 回绕那一格是队首：预取方向也要跟着换（否则会去预取队首的「下一首」，
@@ -1543,7 +1535,7 @@ class FoliaPlaybackService : android.app.Service() {
                 }
                 return@io
             }
-            if (!songKey.isEmpty()) {
+            if (songKey.isNotEmpty() && !requiresFreshMirrorUrl(entry)) {
                 resolvedUrlCache.put(songKey, url)
             }
             mainHandler.post {
@@ -1634,6 +1626,16 @@ class FoliaPlaybackService : android.app.Service() {
 
     private fun mirrorSourceIsDisabled(entry: org.json.JSONObject): Boolean =
         sourceIsDisabled(entry.optString("songKey"), entry.optString("providerId"), entry.optBoolean("sourceDisabled"))
+
+    private fun requiresFreshMirrorUrl(entry: org.json.JSONObject): Boolean =
+        MusicSquareGuestTransport.requiresFreshUrl(entry.optString("providerId"), entry.optString("serverSongId"))
+
+    /** 访客音频的 CDN 授权与回环地址会过期，换歌时通过曲目 ID 重新取流。 */
+    private fun mirrorDispatchUrl(entry: org.json.JSONObject): String? {
+        if (requiresFreshMirrorUrl(entry)) return null
+        val songKey = entry.optString("songKey")
+        return resolvedUrlCache[songKey]?.takeIf { it.isNotEmpty() } ?: mirrorEntryUrl(entry).takeIf { it.isNotEmpty() }
+    }
 
     /** JSON null 不是可播放的字符串地址。 */
     private fun mirrorEntryUrl(entry: org.json.JSONObject): String {
@@ -1746,7 +1748,7 @@ class FoliaPlaybackService : android.app.Service() {
             try {
                 val entry = array.getJSONObject(idx)
                 val key = entry.optString("songKey", "")
-                if (mirrorSourceIsDisabled(entry) || key.isEmpty() || resolvedUrlCache.containsKey(key)) continue
+                if (mirrorSourceIsDisabled(entry) || key.isEmpty() || requiresFreshMirrorUrl(entry) || resolvedUrlCache.containsKey(key)) continue
                 val existing = mirrorEntryUrl(entry)
                 if (!existing.isEmpty()) {
                     resolvedUrlCache.put(key, existing)
@@ -3099,12 +3101,7 @@ class FoliaPlaybackService : android.app.Service() {
                     if (index >= array.length()) return null
                     val entry = array.getJSONObject(index)
                     if (service.mirrorSourceIsDisabled(entry)) return null
-                    val songKey = entry.optString("songKey", "")
-                    var url = if (songKey.isEmpty()) null else service.resolvedUrlCache[songKey]
-                    if (url == null || url.isEmpty()) {
-                        url = service.mirrorEntryUrl(entry)
-                    }
-                    if (url == null || url.isEmpty()) null else url
+                    service.mirrorDispatchUrl(entry)
                 } catch (ignored: org.json.JSONException) {
                     null
                 }

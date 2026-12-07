@@ -29,6 +29,8 @@ export interface PlatformNamePlace {
 }
 
 export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
+    'src/services/onlineMusic/musicsquare/musicSquareContract.ts': { n: { kugou: 1, bilibili: 1 }, kind: 'list', why: 'the public sources shown in the multi-source search selector' },
+    'src/services/onlineMusic/musicsquare/musicSquareGuestTransport.ts': { n: { kugou: 2, bilibili: 2 }, kind: 'list', why: 'registers the standalone guest adapters for multi-source search' },
     // 存储页「缓存详情」新增的 MV 匹配结果那一行：key 与文案都是这一家的东西。
     'src/components/modal/settings/pages/storage/options.ts': { n: { bilibili: 1 }, kind: 'file', why: 'the storage page lists the platform own MV match cache as one row of its cache details, next to the caches every platform shares' },
     'src/components/modal/settings/useCacheUsagePanel.ts': { n: { bilibili: 2 }, kind: 'file', why: 'the usage panel measures that MV match cache (it lives in localStorage, not IndexedDB) and clears it through the platform store' },
