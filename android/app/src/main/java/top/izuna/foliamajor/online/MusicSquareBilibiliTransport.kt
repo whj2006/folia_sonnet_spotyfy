@@ -11,7 +11,6 @@ import top.izuna.foliamajor.VideoStreamProxy
 /** 为多源搜索的后台队列获取 B 站音乐投稿的公开独立音轨。 */
 internal object MusicSquareBilibiliTransport {
     private val mediaId = Regex("bili-mv-(BV[a-zA-Z0-9]{10})")
-    private val musicCategories = setOf(130, 193)
     private val referer = "https://www.bilibili.com/"
     private val client = OkHttpClient.Builder()
         .followRedirects(false)
@@ -22,13 +21,13 @@ internal object MusicSquareBilibiliTransport {
 
     fun resolvePlayUrl(id: String): String? {
         val bvid = mediaId.matchEntire(id)?.groupValues?.get(1) ?: return null
-        val video = getData("web-interface/view?bvid=$bvid") ?: return null
-        val rights = video.optJSONObject("rights") ?: return null
-        val cid = video.optLong("cid")
-        val duration = video.optLong("duration")
-        if (video.optString("bvid") != bvid || video.optInt("tid") !in musicCategories || video.optInt("videos") != 1 || duration < 60L || cid <= 0L ||
-            rights.optInt("pay") == 1 || rights.optInt("ugc_pay") == 1 || rights.optInt("no_background") == 1) return null
-        val playback = getData("player/playurl?fnval=16&bvid=$bvid&cid=$cid") ?: return null
+        val parts = getPayload(bvid, "player/pagelist?bvid=$bvid")?.optJSONArray("data") ?: return null
+        if (parts.length() != 1) return null
+        val part = parts.optJSONObject(0) ?: return null
+        val cid = part.optLong("cid")
+        val duration = part.optLong("duration")
+        if (duration < 60L || cid <= 0L) return null
+        val playback = getPayload(bvid, "player/playurl?fnval=16&bvid=$bvid&cid=$cid")?.optJSONObject("data") ?: return null
         if (playback.optBoolean("is_preview") || playback.optInt("is_preview") > 0 ||
             abs(playback.optLong("timelength") - duration * 1000L) > 3000L) return null
         val audio = playback.optJSONObject("dash")?.optJSONArray("audio") ?: return null
@@ -45,12 +44,17 @@ internal object MusicSquareBilibiliTransport {
         ))
     }
 
-    private fun getData(path: String): JSONObject? {
-        val request = Request.Builder().url("https://api.bilibili.com/x/$path").header("Referer", referer).build()
+    private fun getPayload(bvid: String, path: String): JSONObject? {
+        val request = Request.Builder().url("https://api.bilibili.com/x/$path")
+            .header("Referer", "${referer}video/$bvid/")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Origin", referer.trimEnd('/'))
+            .header("User-Agent", MusicGateway.BILIBILI_USER_AGENT)
+            .build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
             val payload = response.body?.string()?.let(::JSONObject) ?: return null
-            if (payload.optInt("code", -1) == 0) payload.optJSONObject("data") else null
+            payload.takeIf { it.optInt("code", -1) == 0 }
         }
     }
 

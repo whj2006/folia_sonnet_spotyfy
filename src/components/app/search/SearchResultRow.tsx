@@ -10,7 +10,7 @@ import { canResolveSongCatalogRef } from '../../../services/onlineMusic/catalogR
 import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetadata';
 import { getPlaybackSourceRef } from '../../../utils/appPlaybackGuards';
 import { omni } from '../../../services/onlineMusic/omni';
-import { MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
+import { AVAILABLE_MUSIC_SQUARE_SOURCES, MUSIC_SQUARE_ID } from '../../../services/onlineMusic/musicsquare/musicSquareContract';
 import { MusicSquareDownloadButton } from '../musicSquare/MusicSquareDownloadButton';
 
 // src/components/app/search/SearchResultRow.tsx
@@ -52,8 +52,12 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
     const { t } = useTranslation();
     const source = getPlaybackSourceRef(track);
     const square = source.kind === 'online' && source.providerId === MUSIC_SQUARE_ID ? source.providerData : null;
-    const squareSource = typeof square?.label === 'string' && square.label.trim()
-        ? t('musicSquare.resultSource', { source: square.label }) : square ? t('musicSquare.title') : null;
+    const squareDescriptor = AVAILABLE_MUSIC_SQUARE_SOURCES.find(item => item.id === square?.sourceId);
+    const squareLabel = squareDescriptor
+        ? t(squareDescriptor.labelKey, { defaultValue: squareDescriptor.label })
+        : typeof square?.label === 'string' ? square.label.trim() : '';
+    const squareSource = squareLabel
+        ? t('musicSquare.resultSource', { source: squareLabel }) : square ? t('musicSquare.title') : null;
     const squareBlocked = square?.playable === false;
     const isUnavailable = isSongUnavailable(track) || squareBlocked;
     const songTag = getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });

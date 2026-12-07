@@ -3290,6 +3290,11 @@ export default {
         "unavailable": "音源未启用"
     },
     "musicSquare": {
+        "sourceLabels": {
+            "migu": "咪咕音乐",
+            "kugou": "酷狗音乐",
+            "bilibili": "B 站 MV"
+        },
         "resultSource": "多源搜索 · {{source}}",
         "preview": "试听",
         "title": "多源搜索",

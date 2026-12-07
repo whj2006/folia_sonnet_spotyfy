@@ -7,13 +7,15 @@ import { getLegacyMusicSquareServer, normalizeMusicSquareServer } from '../../..
 import { MUSIC_SQUARE_ID } from './musicSquareContract';
 
 // 直连音源使用 Android 原生 HTTP，网页兼容可跨域访问的公开 API。
-export const requestPublicMusicSquareJson = async (url: string, method: 'GET' | 'POST' = 'GET'): Promise<unknown> => {
+export const requestPublicMusicSquareJson = async (
+    url: string, method: 'GET' | 'POST' = 'GET', headers?: Record<string, string>,
+): Promise<unknown> => {
     if (isCapacitorAndroid()) {
-        const response = await CapacitorHttp.request({ url, method, responseType: 'json', connectTimeout: 8000, readTimeout: 12000 });
+        const response = await CapacitorHttp.request({ url, method, headers, responseType: 'json', connectTimeout: 8000, readTimeout: 12000 });
         if (response.status < 200 || response.status >= 300) throw new OnlineProviderError('network', 'Music source request failed', MUSIC_SQUARE_ID);
         return response.data as unknown;
     }
-    const response = await fetch(url, { method, credentials: 'omit', signal: AbortSignal.timeout(12000) });
+    const response = await fetch(url, { method, headers, credentials: 'omit', signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new OnlineProviderError('network', 'Music source request failed', MUSIC_SQUARE_ID);
     return response.json() as Promise<unknown>;
 };

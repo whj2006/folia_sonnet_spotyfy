@@ -111,13 +111,22 @@ describe('multi-source search', () => {
         const audio = 'https://upos-hz-mirrorakam.akamaized.net/song.m4s';
         const proxied = 'http://127.0.0.1:8137/stream/abc';
         let duration = 316371;
+        const parts = [{ cid: 42, duration: 317, part: video.title }];
         vi.mocked(proxyBilibiliStream).mockResolvedValue(proxied);
-        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        const fetch = vi.fn(async (url: string) => {
             if (url.includes('/search/')) return Response.json({ code: 0, data: { result: [{ result_type: 'video', data: [video, { ...video, title: '晴天 周杰伦 翻唱' }] }] } });
-            if (url.includes('/view')) return Response.json({ code: 0, data: { bvid, cid: 42, tid: 193, videos: 1, duration: 317, title: video.title, rights: { pay: 0 } } });
+            if (url.includes('/player/pagelist')) return Response.json({ code: 0, data: parts });
             return Response.json({ code: 0, data: { timelength: duration, dash: { audio: [{ mimeType: 'audio/mp4', id: 30280, baseUrl: audio }] } } });
-        }));
+        });
+        vi.stubGlobal('fetch', fetch);
         const page = await searchDirectMusicSquare('晴天 周杰伦', 20, 0, ['bilibili-mv']);
+        expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/search/all/v2'), expect.objectContaining({
+            headers: expect.objectContaining({ Referer: 'https://search.bilibili.com/', Origin: 'https://search.bilibili.com' }),
+            credentials: 'omit',
+        }));
+        expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/player/playurl'), expect.objectContaining({
+            headers: expect.objectContaining({ Referer: `https://www.bilibili.com/video/${bvid}/` }),
+        }));
         expect(page.items).toMatchObject([{ id: `bili-mv-${bvid}`, durationMs: 317_000, name: video.title }]);
         const song = page.items[0];
         expect(buildQueueMirrorEntry(song)).toMatchObject({ serverSongId: `bili-mv-${bvid}` });
@@ -125,6 +134,10 @@ describe('multi-source search', () => {
         expect(proxyBilibiliStream).toHaveBeenLastCalledWith([audio], expect.objectContaining({ Range: 'bytes=0-1073741823' }));
         duration = 30000;
         expect(await musicSquareProvider.playback!.getAudioSource(song, 'standard')).toBeNull();
+        expect((await searchDirectMusicSquare('晴天 周杰伦', 20, 0, ['bilibili-mv'])).items).toEqual([]);
+        duration = 316371;
+        parts.push({ cid: 43, duration: 317, part: '另一个视频' });
+        expect((await searchDirectMusicSquare('晴天 周杰伦', 20, 0, ['bilibili-mv'])).items).toEqual([]);
     });
 
     it('keeps the playback path for previously saved StreetVoice tracks', async () => {

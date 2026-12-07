@@ -3278,6 +3278,11 @@ export default {
         "unavailable": "Source is disabled"
     },
     "musicSquare": {
+        "sourceLabels": {
+            "migu": "Migu Music",
+            "kugou": "Kugou Music",
+            "bilibili": "Bilibili MVs"
+        },
         "resultSource": "Multi-source search · {{source}}",
         "preview": "Preview",
         "title": "Multi-source search",

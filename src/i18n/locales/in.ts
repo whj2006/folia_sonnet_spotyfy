@@ -3275,6 +3275,11 @@ export default {
         "unavailable": "Sumber nonaktif"
     },
     "musicSquare": {
+        "sourceLabels": {
+            "migu": "Migu Music",
+            "kugou": "Kugou Music",
+            "bilibili": "Video musik Bilibili"
+        },
         "resultSource": "Pencarian multisumber · {{source}}",
         "preview": "Pratinjau",
         "title": "Pencarian multisumber",

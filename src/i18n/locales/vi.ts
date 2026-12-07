@@ -7313,6 +7313,11 @@ export default {
         "unavailable": "Nguồn nhạc chưa bật"
     },
     "musicSquare": {
+        "sourceLabels": {
+            "migu": "Migu Music",
+            "kugou": "Kugou Music",
+            "bilibili": "MV Bilibili"
+        },
         "title": "Tìm kiếm đa nguồn",
         "resultSource": "Tìm kiếm đa nguồn · {{source}}",
         "preview": "Nghe thử",

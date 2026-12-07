@@ -29,7 +29,7 @@ export const MusicSquareFilters = () => {
                 {AVAILABLE_MUSIC_SQUARE_SOURCES.map(source => (
                     <label key={source.id} className="flex min-w-0 items-center gap-2 py-1">
                         <Checkbox checked={selected.includes(source.id)} onChange={event => setSelected(event.target.checked ? [...selected, source.id] : selected.filter(id => id !== source.id))} />
-                        <span className="min-w-0 break-words">{source.label}</span>
+                        <span className="min-w-0 break-words">{t(source.labelKey, { defaultValue: source.label })}</span>
                     </label>
                 ))}
             </div>
