@@ -473,57 +473,57 @@ const AppSurface = ({ model }: { model: AppModel }) => {
 
             {/* 首页层、Lattice 与两面墙共用的右下角工具按钮（WallToolsDock：交接时按钮节点不重建）。 */}
             <WallToolsDockHost host={wallToolsHost}>
-            {/* Home Mount Point */}
-            <div
-                className="absolute inset-0 z-10"
-                data-wall-handoff-layer="home"
-                inert={latticePlayer.keepsHome}
-                style={{
-                    pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
-                    visibility: revealsHome ? 'visible' : 'hidden',
-                    transition: revealsHome
-                        ? 'visibility 0s linear 0s'
-                        : 'visibility 0s linear 0.25s',
-                    /*
-                     * 不用 `display: none`。
-                     *
-                     * 首页里嵌着三维曲库（rhine）的 iframe，`display: none` 会让
-                     * 浏览器暂停它的渲染、甚至丢掉 WebGL 上下文；切到歌词页再
-                     * 回来，3D 场景就得重建，镜头位置也跟着回到初始值。
-                     * 保持 `display: block` 只改 `visibility`，页面原地待命。
-                     */
-                    display: 'block',
-                }}
-            >
-                <motion.div
-                    className="absolute inset-0"
-                    initial={false}
-                    animate={{ opacity: revealsHome ? 1 : 0 }}
-                    // 交接期间不跑整层淡入淡出：进 Lattice 时首页墙保持完全显示，回来时下面的墙要立刻是实的。
-                    // Come up from the wall (it has not left the screen yet), Home is shown at
-                    // once too: the wall is over it, and is what fades. A fade of both at a time
-                    // lets what is under them through.
-                    transition={{ duration: wallHandoff.active || !visualizerAroundWall.hasWallLeft ? 0 : 0.25, ease: 'easeInOut' }}
+                {/* Home Mount Point */}
+                <div
+                    className="absolute inset-0 z-10"
+                    data-wall-handoff-layer="home"
+                    inert={latticePlayer.keepsHome}
+                    style={{
+                        pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
+                        visibility: revealsHome ? 'visible' : 'hidden',
+                        transition: revealsHome
+                            ? 'visibility 0s linear 0s'
+                            : 'visibility 0s linear 0.25s',
+                        /*
+                         * 不用 `display: none`。
+                         *
+                         * 首页里嵌着三维曲库（rhine）的 iframe，`display: none` 会让
+                         * 浏览器暂停它的渲染、甚至丢掉 WebGL 上下文；切到歌词页再
+                         * 回来，3D 场景就得重建，镜头位置也跟着回到初始值。
+                         * 保持 `display: block` 只改 `visibility`，页面原地待命。
+                         */
+                        display: 'block',
+                    }}
                 >
-                    {/*
-                        首页常驻挂载。
+                    <motion.div
+                        className="absolute inset-0"
+                        initial={false}
+                        animate={{ opacity: revealsHome ? 1 : 0 }}
+                        // 交接期间不跑整层淡入淡出：进 Lattice 时首页墙保持完全显示，回来时下面的墙要立刻是实的。
+                        // Come up from the wall (it has not left the screen yet), Home is shown at
+                        // once too: the wall is over it, and is what fades. A fade of both at a time
+                        // lets what is under them through.
+                        transition={{ duration: wallHandoff.active || !visualizerAroundWall.hasWallLeft ? 0 : 0.25, ease: 'easeInOut' }}
+                    >
+                        {/*
+                            首页常驻挂载。
 
-                        原来这里是个三元表达式，视图切到集合页 / 歌单页时整个
-                        `Home` 被卸载，里面内嵌的三维曲库 iframe 也跟着销毁 ——
-                        从歌词可视化退回来就是重新加载一遍、3D 场景重建、镜头
-                        归位。改成一直挂着，只靠外层的 visibility / inert 控制
-                        显示与交互，返回时画面原封不动。
-                    */}
-                    <Home
-                        model={homeModel}
-                        isHomeFullyHidden={
-                            !latticePlayer.keepsHome && (isHomeFullyHidden ||
-                                (currentView !== 'home' && currentView !== 'player' && !wallHandoff.keepsHome && !holdsHomeForFlight))
-                        }
-                        isInteractive={shouldShowHomeSurface}
-                    />
-                </motion.div>
-            </div>
+                            原来这里是个三元表达式，视图切到集合页 / 歌单页时整个
+                            `Home` 被卸载，里面内嵌的三维曲库 iframe 也跟着销毁 ——
+                            从歌词可视化退回来就是重新加载一遍、3D 场景重建、镜头
+                            归位。改成一直挂着，只靠外层的 visibility / inert 控制
+                            显示与交互，返回时画面原封不动。
+                        */}
+                        <Home
+                            model={homeModel}
+                            isHomeFullyHidden={
+                                !latticePlayer.keepsHome && (isHomeFullyHidden ||
+                                    (currentView !== 'home' && currentView !== 'player' && !wallHandoff.keepsHome && !holdsHomeForFlight))
+                            }
+                            isInteractive={shouldShowHomeSurface}
+                        />
+                    </motion.div>
+                </div>
 
                 <AnimatePresence
                     initial={false}

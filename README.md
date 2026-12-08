@@ -12,9 +12,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 **0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup/Folia-Android-Spotify-0.7.30.0-cleanup-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-spotify-0.7.30.0-cleanup)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup-r2/Folia-Android-Spotify-0.7.30.0-cleanup-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-spotify-0.7.30.0-cleanup-r2)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup/Folia-Android-Spotify-0.7.30.0-cleanup-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-spotify-0.7.30.0-cleanup/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup-r2/Folia-Android-Spotify-0.7.30.0-cleanup-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-spotify-0.7.30.0-cleanup-r2/LICENSE)
 
 ## 当前功能
 
