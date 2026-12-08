@@ -26,7 +26,8 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
     const leavingWall = enabled && view === 'player' && nextNavigation.from === 'lattice'
         && presentedView === 'lattice' && !hasWallLeft;
     const waitingForWall = enteringWall && !wallReady && !nextNavigation.wallPresented;
-    const waitingForPlayer = leavingWall && !playerReady;
+    const leavingHome = enabled && view === 'player' && nextNavigation.from === 'home' && presentedView === 'home';
+    const waitingForPlayer = (leavingWall || leavingHome) && !playerReady;
     if (!mountsPlayer && !waitingForWall && playerReady) setPlayerReady(false);
     const markPlayerReady = useCallback(() => setPlayerReady(true), []);
 
@@ -50,13 +51,15 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
     }, [navigateBackFromLattice, waitingForWall]);
 
     // Android 专有：系统栏默认显示，只有可视化歌词页面才隐藏。等墙交接完成再调整系统栏。
-    if (enabled && !waitingForWall && !leavingWall && view !== presentedView) setPresentedView(view);
+    if (enabled && !waitingForWall && !waitingForPlayer && !leavingWall && view !== presentedView) setPresentedView(view);
     useImmersiveLyricsBars(presentedView);
 
     return {
         enteringWall,
         waitingForWall,
         waitingForPlayer,
+        keepsHome: leavingHome && waitingForPlayer,
+        waitingForPlayerFromWall: leavingWall && waitingForPlayer,
         onWallReadyChange: enabled ? setWallReady : undefined,
         onPlayerReady: enabled ? markPlayerReady : undefined,
     };

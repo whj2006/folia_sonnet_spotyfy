@@ -21,6 +21,7 @@ import { useCollectionNavigationStore } from '../../../stores/useCollectionNavig
 import { useSearchSources } from './searchSources';
 import { collectToScratchpad } from '../../../stores/useScratchpadStore';
 import { canOpenPlaylistPickerFor, openAddSongsToPlaylist } from '../../../stores/useAddToPlaylistStore';
+import { isCapacitorAndroid } from '../../../platform/runtime';
 import './search.css';
 
 // src/components/app/search/SearchWorkspace.tsx
@@ -159,7 +160,9 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const saveTrackToPlaylist = useCallback((track: UnifiedSong) => {
         if (canOpenPlaylistPickerFor(track)) openAddSongsToPlaylist([track]);
     }, []);
-    const paperColor = isDaylight ? 'rgba(250,250,250,0.96)' : 'rgba(8,8,10,0.94)';
+    const isAndroid = isCapacitorAndroid();
+    const paper = isDaylight ? '#fafafa' : '#08080a';
+    const paperColor = isAndroid ? paper : isDaylight ? 'rgba(250,250,250,0.96)' : 'rgba(8,8,10,0.94)';
     const countLabel = resultTotal !== null && resultTotal >= resultCount
         ? String(resultTotal)
         : `${resultCount}${hasMore ? '+' : ''}`;
@@ -199,9 +202,9 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
         <AnimatePresence>
             {isSearchOpen && (
                 <motion.section
-                    initial={{ opacity: 0, y: 28 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 28 }}
+                    initial={isAndroid ? false : { opacity: 0, y: 28 }}
+                    animate={isAndroid ? undefined : { opacity: 1, y: 0 }}
+                    exit={isAndroid ? undefined : { opacity: 0, y: 28 }}
                     className={`search-workspace fixed inset-0 flex flex-col overflow-hidden px-4 sm:px-8 ${
                         hasCollection ? 'z-[5]' : 'z-50'
                     }`}
@@ -213,10 +216,10 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         paddingBottom: '20px',
                         color: theme.primaryColor,
                         backgroundColor: paperColor,
-                        backdropFilter: 'blur(24px)',
+                        backdropFilter: isAndroid ? undefined : 'blur(24px)',
                         '--search-ink': theme.primaryColor,
                         '--search-accent': theme.accentColor,
-                        '--search-paper': isDaylight ? '#fafafa' : '#08080a',
+                        '--search-paper': paper,
                     } as React.CSSProperties}
                 >
                     <SearchComposition

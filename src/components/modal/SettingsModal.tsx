@@ -326,7 +326,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     // 安卓上不用宽屏两列：横屏逻辑宽度就有 780~900px，768px 会命中，而横屏高度只有
     // 390~430px，内容区被压成一条（「横屏设置页不显示文字、界面大小异常」）。
     // androidPhoneFit.css ⑤ 也在同一环境下压回单列，两边必须一致。
-    const isWideSettingsLayout = useMediaQuery('(min-width: 768px)') && !isCapacitorAndroid();
+    const isAndroid = isCapacitorAndroid();
+    const isWideSettingsLayout = useMediaQuery('(min-width: 768px)') && !isAndroid;
     const settingsAnchorStore = useSettingsAnchorStore();
     const settingsAnchors = useSettingsAnchorList(settingsAnchorStore);
 
@@ -1136,9 +1137,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
     return (
         <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={isAndroid ? false : { opacity: 0 }}
+            animate={isAndroid ? undefined : { opacity: 1 }}
+            exit={isAndroid ? undefined : { opacity: 0 }}
             transition={shellTransition}
             data-folia-keyboard-window="true"
             data-folia-settings-overlay="true"
@@ -1149,17 +1150,18 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={(event) => handleBackdropClose(event, onClose)}
         >
             <motion.div
-                {...panelMotion}
+                {...(isAndroid ? { initial: false } : panelMotion)}
                 transition={shellTransition}
                 role="dialog"
                 aria-modal="true"
                 aria-label={t('options.settingsWindowName')}
                 data-folia-settings-panel="true"
-                className="st-window relative isolate flex h-[90vh] w-full flex-col overflow-hidden rounded-2xl text-[color:var(--st-t1)] shadow-[0_36px_90px_rgba(0,0,0,0.5),0_0_0_1px_var(--st-line2)] md:grid md:h-[86vh] md:w-[960px] md:grid-cols-[212px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
+                className={`st-window relative isolate flex h-[90vh] w-full flex-col overflow-hidden rounded-2xl text-[color:var(--st-t1)] shadow-[0_36px_90px_rgba(0,0,0,0.5),0_0_0_1px_var(--st-line2)] md:grid md:h-[86vh] md:w-[960px] md:grid-cols-[212px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]${isAndroid ? ' bg-[var(--st-win)]' : ''}`}
                 style={{ ...settingsTokens(isDaylight, theme), ...kitMotionTokens(reducedKitMotion) }}
                 onClick={(event) => event.stopPropagation()}
             >
-                <GlassLayer radius="rounded-2xl" tint="bg-[var(--st-win)]" />
+                {/* Android WebView can drop a frame when a moving window samples the live backdrop. */}
+                {!isAndroid && <GlassLayer radius="rounded-2xl" tint="bg-[var(--st-win)]" />}
                 <SettingsKitThemeContext.Provider value={kitTheme}>
                     {/* 宽屏：左侧栏（搜索框 + 分类）常在。紧凑档：顶上只有菜单按钮和搜索框，
                         分类收进菜单按钮打开的抽屉里——抽屉就是同一个侧栏，不带搜索框。 */}

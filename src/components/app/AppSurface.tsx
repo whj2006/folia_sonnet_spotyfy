@@ -117,6 +117,7 @@ const AppSurface = ({ model }: { model: AppModel }) => {
         visualizerRendererModel, songThemePair, wallHandoff, wallToolsHost, wallpaperMode
     } = model;
     const latticePlayer = useLatticePlayerHandoff(currentView, shouldMountVisualizer, visualizerAroundWall.hasWallLeft, navigateBackFromLattice);
+    const revealsHome = isHomeSurfaceRevealed || latticePlayer.keepsHome;
     const isLatticeInteractive = !latticePlayer.waitingForPlayer && !latticePlayer.waitingForWall;
     const currentProviderId = getOnlineProviderIdForSong(currentSong);
     const currentSourceMode = useOnlineSourceSettingsStore(state => currentProviderId ? state.modes[currentProviderId] : undefined);
@@ -478,8 +479,8 @@ const AppSurface = ({ model }: { model: AppModel }) => {
                 data-wall-handoff-layer="home"
                 style={{
                     pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
-                    visibility: isHomeSurfaceRevealed ? 'visible' : 'hidden',
-                    transition: isHomeSurfaceRevealed
+                    visibility: revealsHome ? 'visible' : 'hidden',
+                    transition: revealsHome
                         ? 'visibility 0s linear 0s'
                         : 'visibility 0s linear 0.25s',
                     /*
@@ -496,7 +497,7 @@ const AppSurface = ({ model }: { model: AppModel }) => {
                 <motion.div
                     className="absolute inset-0"
                     initial={false}
-                    animate={{ opacity: isHomeSurfaceRevealed ? 1 : 0 }}
+                    animate={{ opacity: revealsHome ? 1 : 0 }}
                     // 交接期间不跑整层淡入淡出：进 Lattice 时首页墙保持完全显示，回来时下面的墙要立刻是实的。
                     // Come up from the wall (it has not left the screen yet), Home is shown at
                     // once too: the wall is over it, and is what fades. A fade of both at a time
@@ -515,11 +516,8 @@ const AppSurface = ({ model }: { model: AppModel }) => {
                     <Home
                         model={homeModel}
                         isHomeFullyHidden={
-                            isHomeFullyHidden ||
-                            (currentView !== 'home' &&
-                                currentView !== 'player' &&
-                                !wallHandoff.keepsHome &&
-                                !holdsHomeForFlight)
+                            !latticePlayer.keepsHome && (isHomeFullyHidden ||
+                                (currentView !== 'home' && currentView !== 'player' && !wallHandoff.keepsHome && !holdsHomeForFlight))
                         }
                         isInteractive={shouldShowHomeSurface}
                     />
@@ -530,7 +528,7 @@ const AppSurface = ({ model }: { model: AppModel }) => {
                     initial={false}
                     onExitComplete={wallExitCompleted}
                 >
-                    {(currentView === 'lattice' || wallHandoff.keepsLattice || latticePlayer.waitingForPlayer) && (
+                    {(currentView === 'lattice' || wallHandoff.keepsLattice || latticePlayer.waitingForPlayerFromWall) && (
                         <motion.div
                             key="lattice"
                             className={`absolute inset-0 z-10 ${wallHandoff.active ? 'pointer-events-none' : 'pointer-events-auto'}`}
