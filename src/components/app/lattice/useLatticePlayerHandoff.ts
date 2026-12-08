@@ -27,15 +27,17 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
         && presentedView === 'lattice' && !hasWallLeft;
     const waitingForWall = enteringWall && !wallReady && !nextNavigation.wallPresented;
     const leavingHome = enabled && view === 'player' && nextNavigation.from === 'home' && presentedView === 'home';
-    const waitingForPlayer = (leavingWall || leavingHome) && !playerReady;
+    const waitingForPlayerFromWall = leavingWall && !playerReady;
+    const keepsHome = leavingHome && !playerReady;
+    const waitingForPlayer = waitingForPlayerFromWall || keepsHome;
     if (!mountsPlayer && !waitingForWall && playerReady) setPlayerReady(false);
     const markPlayerReady = useCallback(() => setPlayerReady(true), []);
 
     useEffect(() => {
-        if (!waitingForPlayer) return;
+        if (!waitingForPlayerFromWall) return;
         const limit = window.setTimeout(() => setPlayerReady(true), PLAYER_READY_LIMIT_MS);
         return () => window.clearTimeout(limit);
-    }, [waitingForPlayer]);
+    }, [waitingForPlayerFromWall]);
 
     useEffect(() => {
         if (!waitingForWall) return;
@@ -58,8 +60,8 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
         enteringWall,
         waitingForWall,
         waitingForPlayer,
-        keepsHome: leavingHome && waitingForPlayer,
-        waitingForPlayerFromWall: leavingWall && waitingForPlayer,
+        keepsHome,
+        waitingForPlayerFromWall,
         onWallReadyChange: enabled ? setWallReady : undefined,
         onPlayerReady: enabled ? markPlayerReady : undefined,
     };
