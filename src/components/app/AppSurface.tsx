@@ -477,6 +477,7 @@ const AppSurface = ({ model }: { model: AppModel }) => {
             <div
                 className="absolute inset-0 z-10"
                 data-wall-handoff-layer="home"
+                inert={latticePlayer.keepsHome}
                 style={{
                     pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
                     visibility: revealsHome ? 'visible' : 'hidden',
@@ -622,7 +623,8 @@ const AppSurface = ({ model }: { model: AppModel }) => {
                         <SceneHost {...visualizerRendererModel} showText={latticePlayer.waitingForWall ? !isSettingsModalOpen : visualizerRendererModel.showText}
                             hideTranslationSubtitle={latticePlayer.waitingForWall ? hidePlayerTranslationSubtitle : visualizerRendererModel.hideTranslationSubtitle}
                             backgroundStaticMode={!latticePlayer.waitingForWall && visualizerRendererModel.backgroundStaticMode}
-                            songThemePair={songThemePair} animateStyleSwitch onVisualReady={latticePlayer.onPlayerReady} />
+                            songThemePair={songThemePair} animateStyleSwitch onVisualReady={latticePlayer.onPlayerReady}
+                            waitForBackgroundOnReady={!latticePlayer.playerFromHome} />
                     )}
                 </PlayerBottomBarLayoutContext.Provider>
                 {/* 视频平台的 MV 背景：铺在歌词样式之上（见该组件的文件头）。
@@ -630,6 +632,11 @@ const AppSurface = ({ model }: { model: AppModel }) => {
                 <BilibiliMvLayer />
                 {/* 歌本身就是一条投稿时，把它的画面铺上来（与上面那条 MV 匹配互不相干）。 */}
                 <BilibiliVideoStage />
+                {latticePlayer.showsPlayerLoading && (
+                    <div role="status" data-testid="player-visual-loading" className="pointer-events-none absolute inset-0 z-[60] grid place-content-center bg-[var(--bg-color)] px-6 text-center text-sm text-[color:var(--text-primary)]">
+                        {t('localMusic.loadingLyrics')}
+                    </div>
+                )}
             </div>
 
             <StageSessionEmptyState

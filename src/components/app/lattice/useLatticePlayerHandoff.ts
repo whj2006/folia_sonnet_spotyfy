@@ -12,6 +12,7 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
     const [navigation, setNavigation] = useState({ view, from: view, wallPresented: false });
     const [wallReady, setWallReady] = useState(false);
     const [playerReady, setPlayerReady] = useState(false);
+    const [homeEntryTimedOut, setHomeEntryTimedOut] = useState(false);
     const [presentedView, setPresentedView] = useState(view);
     let nextNavigation = navigation;
     if (enabled && view !== navigation.view) {
@@ -26,11 +27,12 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
     const leavingWall = enabled && view === 'player' && nextNavigation.from === 'lattice'
         && presentedView === 'lattice' && !hasWallLeft;
     const waitingForWall = enteringWall && !wallReady && !nextNavigation.wallPresented;
-    const leavingHome = enabled && view === 'player' && nextNavigation.from === 'home' && presentedView === 'home';
+    const playerFromHome = enabled && view === 'player' && nextNavigation.from === 'home';
     const waitingForPlayerFromWall = leavingWall && !playerReady;
-    const keepsHome = leavingHome && !playerReady;
+    const keepsHome = playerFromHome && !playerReady && !homeEntryTimedOut;
     const waitingForPlayer = waitingForPlayerFromWall || keepsHome;
     if (!mountsPlayer && !waitingForWall && playerReady) setPlayerReady(false);
+    if (!playerFromHome && homeEntryTimedOut) setHomeEntryTimedOut(false);
     const markPlayerReady = useCallback(() => setPlayerReady(true), []);
 
     useEffect(() => {
@@ -38,6 +40,13 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
         const limit = window.setTimeout(() => setPlayerReady(true), PLAYER_READY_LIMIT_MS);
         return () => window.clearTimeout(limit);
     }, [waitingForPlayerFromWall]);
+
+    // If even the lyrics frame is slow, hand off to a painted loading surface rather than an empty player.
+    useEffect(() => {
+        if (!keepsHome) return;
+        const limit = window.setTimeout(() => setHomeEntryTimedOut(true), PLAYER_READY_LIMIT_MS);
+        return () => window.clearTimeout(limit);
+    }, [keepsHome]);
 
     useEffect(() => {
         if (!waitingForWall) return;
@@ -61,6 +70,8 @@ export function useLatticePlayerHandoff(view: AppView, mountsPlayer: boolean, ha
         waitingForWall,
         waitingForPlayer,
         keepsHome,
+        playerFromHome,
+        showsPlayerLoading: playerFromHome && homeEntryTimedOut && !playerReady,
         waitingForPlayerFromWall,
         onWallReadyChange: enabled ? setWallReady : undefined,
         onPlayerReady: enabled ? markPlayerReady : undefined,
