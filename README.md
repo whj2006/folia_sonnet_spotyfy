@@ -12,9 +12,15 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 **0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup-r2/Folia-Android-Spotify-0.7.30.0-cleanup-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-spotify-0.7.30.0-cleanup-r2)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.0/Folia-Android-Spotify-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-v0.7.30.0)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-spotify-0.7.30.0-cleanup-r2/Folia-Android-Spotify-0.7.30.0-cleanup-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-spotify-0.7.30.0-cleanup-r2/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.0/Folia-Android-Spotify-0.7.30.0-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-v0.7.30.0/LICENSE)
+
+## 安卓更新
+
+旧版用户请从上面的链接手动覆盖安装一次。之后应用会在启动时检查本仓库的更新，也可以到「设置 → 帮助 → 版本更新」手动检查和下载。下载完成后，点「立即安装」并在 Android 系统安装器里确认。 [本仓库发布页](https://github.com/whj2006/folia_sonet_spotyfy/releases)
+
+后续发布时，请使用与当前 APK 相同的签名，递增版本号与安卓版本码，将 ARM64 APK 上传到本仓库的 `android-v<版本号>` 发布。文件名以 `-arm64.apk` 结尾，标签内的版本号与 APK 一致。应用只提示比当前安装版本更新的发布。
 
 ## 当前功能
 
@@ -116,7 +122,7 @@ Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器�
 | 项目                                                                                                | 关系                                                                              |
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | [chthollyphile/folia-major](https://github.com/chthollyphile/folia-major)                         | Folia 主线仓库。本分支基于 Sonnet 的安卓版本，按需移植主线改进。                                    |
-| [Folia-CE/folia-sonnet](https://github.com/Folia-CE/folia-sonnet)                                 | 本仓库（社区版）。上游 Web / 桌面版的 fork，Android 容器与社区改动都在这里。                    |
+| [Folia-CE/folia-sonnet](https://github.com/Folia-CE/folia-sonnet)                                 | Folia Sonnet 安卓上游。Android 容器和 Sonnet 社区改动来自这里。                    |
 | [chthollyphile/folia-sonnet](https://github.com/chthollyphile/folia-sonnet)                       | Folia 的 Web / 桌面版本，本仓库最初 fork 自它。                                                |
 | [2706521883-lgtm/folia-qishui](https://github.com/2706521883-lgtm/folia-qishui)                   | 「汽水音乐」在线音源最先由它接入 Folia；**上游主线现已内置汽水**，本仓库跟随上游拿到这一音源（协议层、签名宿主与音频解密的原实现出自该项目）。 |
 | [Andrea-lyz/ColorOS-Live-Lyrics-Bridge](https://github.com/Andrea-lyz/ColorOS-Live-Lyrics-Bridge) | ColorOS 原生锁屏歌词（「媒体与播放」歌词页）的桥接协议参考。原生锁屏歌词那部分按它的协议写 `MediaMetadata["lyricInfo"]`。 |

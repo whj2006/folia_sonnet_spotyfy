@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
@@ -1287,6 +1289,7 @@ class FoliaNativePlugin : Plugin() {
     fun downloadUpdate(call: PluginCall) {
         val url = call.getString("url", "")
         val fileName = call.getString("fileName", "")
+        val expectedSize = call.data.optLong("expectedSize", 0L)
         if (url == null || url.isEmpty()) {
             call.reject("Missing update download url")
             return
@@ -1302,16 +1305,15 @@ class FoliaNativePlugin : Plugin() {
         }
 
         var receivedBytes = 0L
-        var target: File? = null
+        var partial: File? = null
         try {
             val directory = File(getContext().cacheDir, UPDATE_DIRECTORY)
             if (!directory.exists() && !directory.mkdirs()) {
                 throw IOException("Unable to create update directory")
             }
-            target = File(directory, safeName)
-            if (target.exists() && !target.delete()) {
-                throw IOException("Unable to remove a stale update file")
-            }
+            val target = File(directory, safeName)
+            val stagedFile = File(directory, "$safeName.part.apk")
+            partial = stagedFile
 
             val request = Request.Builder().url(url).build()
             client.newCall(request).execute().use { response ->
@@ -1322,15 +1324,18 @@ class FoliaNativePlugin : Plugin() {
                 if (body == null) {
                     throw IOException("Update download returned an empty body")
                 }
-                val totalBytes = body.contentLength()
+                val totalBytes = if (expectedSize > 0) expectedSize else body.contentLength()
                 var lastEmitAt = 0L
-                FileOutputStream(target!!).use { sink ->
+                FileOutputStream(stagedFile).use { sink ->
                     body.byteStream().use { source ->
                         val buffer = ByteArray(64 * 1024)
                         var read = source.read(buffer)
                         while (read != -1) {
-                            sink.write(buffer, 0, read)
                             receivedBytes += read
+                            if (totalBytes > 0 && receivedBytes > totalBytes) {
+                                throw IOException("Update package size mismatch")
+                            }
+                            sink.write(buffer, 0, read)
                             // 每 100ms 推一次就够了：WebView 那边是拿它刷新进度条的，
                             // 逐块转发会把桥打满，进度条反而卡。
                             val now = SystemClock.elapsedRealtime()
@@ -1342,11 +1347,20 @@ class FoliaNativePlugin : Plugin() {
                         }
                     }
                 }
+                if (receivedBytes == 0L || (totalBytes > 0 && receivedBytes != totalBytes)) {
+                    throw IOException("Update package size mismatch")
+                }
+                if (!isCompatibleUpdateApk(stagedFile)) {
+                    throw IOException("Update package does not match app")
+                }
+                if (!stagedFile.renameTo(target)) {
+                    throw IOException("Unable to save the update package")
+                }
                 emitUpdateProgress(receivedBytes, totalBytes, true)
             }
 
             val result = JSObject()
-            result.put("path", if (target == null) "" else target.absolutePath)
+            result.put("path", target.absolutePath)
             result.put("bytes", receivedBytes)
             call.resolve(result)
         } catch (error: IOException) {
@@ -1354,10 +1368,43 @@ class FoliaNativePlugin : Plugin() {
         } catch (error: IllegalArgumentException) {
             call.reject(error.message, error)
         } finally {
+            partial?.delete()
             synchronized(updateDownloadLock) {
                 isUpdateDownloading = false
             }
         }
+    }
+
+    /** 只把包名和签名都与当前安装一致的 APK 交给系统安装器。 */
+    @Suppress("DEPRECATION")
+    private fun isCompatibleUpdateApk(file: File): Boolean {
+        val manager = getContext().packageManager
+        val appId = getContext().packageName
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        // 较旧的 Android 还用 GET_SIGNATURES 决定是否读取归档签名。
+        val archiveInfo = manager.getPackageArchiveInfo(
+            file.absolutePath,
+            flags or PackageManager.GET_SIGNATURES
+        ) ?: return false
+        if (archiveInfo.packageName != appId) return false
+        val installedInfo = try {
+            manager.getPackageInfo(appId, flags)
+        } catch (_: PackageManager.NameNotFoundException) {
+            return false
+        }
+
+        fun signaturesOf(info: PackageInfo) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners.orEmpty().toSet()
+        } else {
+            info.signatures.orEmpty().toSet()
+        }
+
+        val installedSigners = signaturesOf(installedInfo)
+        return installedSigners.isNotEmpty() && installedSigners == signaturesOf(archiveInfo)
     }
 
     /** 把下载好的包交给系统安装器。 */

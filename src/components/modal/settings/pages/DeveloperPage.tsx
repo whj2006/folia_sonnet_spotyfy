@@ -12,6 +12,7 @@ import {
 } from '../../../../services/debug/debugModule';
 import { isConsoleCaptureEnabled, setConsoleCaptureEnabled, subscribeToConsoleLog } from '../../../../utils/consoleLogBuffer';
 import { usePerfDiagnosticsStore } from '../../../../stores/usePerfDiagnosticsStore';
+import { hasElectronBridge } from '../../../../platform/runtime';
 import { Button, Group, Keys, Reveal, Row, Segmented, Toggle, option, useSettingsKitTheme, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 
 // src/components/modal/settings/pages/DeveloperPage.tsx
@@ -25,9 +26,9 @@ const TOOLS: SettingsGroupDef = { id: 'developerTools', titleKey: 'options.devel
 
 const O = {
     sessionLog: option(TOOLS, 'consoleLogCapture', 'options.consoleLogCapture'),
-    logToFile: option(TOOLS, 'debugLogsToFile', 'options.debugLogsToFile'),
-    memoryMonitor: option(TOOLS, 'memoryMonitor', 'options.memoryMonitor'),
-    memoryInterval: option(TOOLS, 'memoryMonitorInterval', 'options.memoryMonitorInterval'),
+    logToFile: option(TOOLS, 'debugLogsToFile', 'options.debugLogsToFile', { electronOnly: true }),
+    memoryMonitor: option(TOOLS, 'memoryMonitor', 'options.memoryMonitor', { electronOnly: true }),
+    memoryInterval: option(TOOLS, 'memoryMonitorInterval', 'options.memoryMonitorInterval', { electronOnly: true }),
     /*
      * 这一项以前**只有文案没有入口**：i18n 里 perfDiagnostics / perfDiagnosticsDesc 都齐着，
      * 但没有任何组件渲染它，而 store 的默认值是 false —— 于是帧耗时采样永远启动不了，
@@ -48,6 +49,7 @@ const filePath = (path: string | null) => path && <span className="break-all">{p
 const DeveloperPage: React.FC = () => {
     const { t } = useTranslation();
     const { isDaylight } = useSettingsKitTheme();
+    const isDesktop = hasElectronBridge();
     // Each is its own subscription: the switch has to answer for itself, also when the log's lines
     // did not change with it.
     const capturing = useSyncExternalStore(subscribeToConsoleLog, isConsoleCaptureEnabled);
@@ -74,50 +76,56 @@ const DeveloperPage: React.FC = () => {
                 />
             </Row>
             <Row option={O.sessionLog} hint={t('options.consoleLogCaptureDesc')}>
-                <Keys keys={['Alt', 'Shift', 'D']} />
+                {isDesktop && <Keys keys={['Alt', 'Shift', 'D']} />}
                 <Toggle checked={capturing} onChange={setConsoleCaptureEnabled} />
             </Row>
             {/* With the session log off nothing is kept, so there is nothing to write or to read. */}
             <Reveal when={capturing}>
-                <Row sub desktopOnly option={O.logToFile} hint={filePath(debug.runtimeFile ?? debug.logsRoot)}>
-                    <Button icon={FolderOpen} tip={t('options.debugLogsOpenFolder')} onClick={() => void openDebugLogsFolder('runtime')} />
-                    <Segmented
-                        value={debug.runtimeLogMode}
-                        options={modeChoices}
-                        onChange={mode => void setDebugModuleState({ runtimeLogMode: mode })}
-                        disabled={!debug.available || !debug.runtimeLogEnabled}
-                    />
-                    <Toggle checked={debug.runtimeLogEnabled} onChange={enabled => void setDebugModuleState({ runtimeLogEnabled: enabled })} />
-                </Row>
+                {isDesktop && (
+                    <Row sub option={O.logToFile} hint={filePath(debug.runtimeFile ?? debug.logsRoot)}>
+                        <Button icon={FolderOpen} tip={t('options.debugLogsOpenFolder')} onClick={() => void openDebugLogsFolder('runtime')} />
+                        <Segmented
+                            value={debug.runtimeLogMode}
+                            options={modeChoices}
+                            onChange={mode => void setDebugModuleState({ runtimeLogMode: mode })}
+                            disabled={!debug.available || !debug.runtimeLogEnabled}
+                        />
+                        <Toggle checked={debug.runtimeLogEnabled} onChange={enabled => void setDebugModuleState({ runtimeLogEnabled: enabled })} />
+                    </Row>
+                )}
                 <Row below={<ConsoleLogPanel isDaylight={isDaylight} className="rounded-lg bg-[var(--st-pv)]" listMaxHeightClass="max-h-[22rem]" />} />
             </Reveal>
 
-            <Row desktopOnly option={O.memoryMonitor} hint={t('options.memoryMonitorDesc')}>
-                <Keys keys={['Alt', 'Shift', 'M']} />
-                <Toggle checked={debug.memoryMonitorEnabled} onChange={enabled => void setDebugModuleState({ memoryMonitorEnabled: enabled })} />
-            </Row>
-            {/* No samples are taken with the monitor off, so no file is written and no interval runs. */}
-            <Reveal when={debug.memoryMonitorEnabled}>
-                {/* Named by `label`, not an option: the search already lists 写入本地文件 once, for the row above. */}
-                <Row sub desktopOnly label={t('options.debugLogsToFile')} hint={filePath(debug.memoryFile ?? debug.logsRoot)}>
-                    <Button icon={FolderOpen} tip={t('options.debugLogsOpenFolder')} onClick={() => void openDebugLogsFolder('memory')} />
-                    <Segmented
-                        value={debug.memoryLogMode}
-                        options={modeChoices}
-                        onChange={mode => void setDebugModuleState({ memoryLogMode: mode })}
-                        disabled={!debug.available || !debug.memoryLogEnabled}
-                    />
-                    <Toggle checked={debug.memoryLogEnabled} onChange={enabled => void setDebugModuleState({ memoryLogEnabled: enabled })} />
-                </Row>
-                <Row sub desktopOnly option={O.memoryInterval}>
-                    <Segmented
-                        value={String(debug.memoryIntervalMs)}
-                        options={MEMORY_INTERVAL_CHOICES}
-                        onChange={interval => void setDebugModuleState({ memoryIntervalMs: Number(interval) })}
-                        disabled={!debug.available}
-                    />
-                </Row>
-            </Reveal>
+            {isDesktop && (
+                <>
+                    <Row option={O.memoryMonitor} hint={t('options.memoryMonitorDesc')}>
+                        <Keys keys={['Alt', 'Shift', 'M']} />
+                        <Toggle checked={debug.memoryMonitorEnabled} onChange={enabled => void setDebugModuleState({ memoryMonitorEnabled: enabled })} />
+                    </Row>
+                    {/* No samples are taken with the monitor off, so no file is written and no interval runs. */}
+                    <Reveal when={debug.memoryMonitorEnabled}>
+                        {/* Named by `label`, not an option: the search already lists 写入本地文件 once, for the row above. */}
+                        <Row sub label={t('options.debugLogsToFile')} hint={filePath(debug.memoryFile ?? debug.logsRoot)}>
+                            <Button icon={FolderOpen} tip={t('options.debugLogsOpenFolder')} onClick={() => void openDebugLogsFolder('memory')} />
+                            <Segmented
+                                value={debug.memoryLogMode}
+                                options={modeChoices}
+                                onChange={mode => void setDebugModuleState({ memoryLogMode: mode })}
+                                disabled={!debug.available || !debug.memoryLogEnabled}
+                            />
+                            <Toggle checked={debug.memoryLogEnabled} onChange={enabled => void setDebugModuleState({ memoryLogEnabled: enabled })} />
+                        </Row>
+                        <Row sub option={O.memoryInterval}>
+                            <Segmented
+                                value={String(debug.memoryIntervalMs)}
+                                options={MEMORY_INTERVAL_CHOICES}
+                                onChange={interval => void setDebugModuleState({ memoryIntervalMs: Number(interval) })}
+                                disabled={!debug.available}
+                            />
+                        </Row>
+                    </Reveal>
+                </>
+            )}
 
             {/*
              * 音频链路读数。桌面端可以在浮层的 Perf 页看，手机上没有键盘、叫不出浮层，

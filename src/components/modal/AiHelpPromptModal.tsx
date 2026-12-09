@@ -4,18 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { Sheet, SheetButton } from '../shared/Sheet';
 import { Group, Row, Value, type SettingsGroupDef } from './settings/kit';
 import { copyText } from '../../utils/system/clipboard';
-import { openOutsideLink } from '../../utils/system/outsideLink';
+import { openExternalUrl } from '../../utils/openExternalUrl';
 import { iconLabel } from './settings/pages/iconLabel';
+import { APP_UPDATE_REPOSITORY_URL } from '../../services/appUpdate';
 
 // src/components/modal/AiHelpPromptModal.tsx
 // The 遇到问题？ dialog of the Help page: where to read and where to ask, and a prompt to copy for
 // an AI model, which names the guide and the repository.
 
-const FOLIA_GUIDE_URL = 'https://folia-site.cielaniska.top/guide/llm-routing';
-const FOLIA_DOCS_URL = 'https://folia-site.cielaniska.top/guide/';
-// fork 的仓库，不是上游 chthollyphile/folia-major —— 同步上游时被带回原版过，
-// 别再让它落回去。
-const FOLIA_REPOSITORY_URL = 'https://github.com/Folia-CE/folia-sonnet';
+const FOLIA_GUIDE_URL = `${APP_UPDATE_REPOSITORY_URL}#readme`;
 
 const LINKS: SettingsGroupDef = { id: 'aiHelpLinks', titleKey: 'aiHelp.title' };
 const ASK_AI: SettingsGroupDef = { id: 'aiHelpPrompt', titleKey: 'aiHelp.askAiTitle' };
@@ -36,12 +33,12 @@ export const AiHelpPromptModal: React.FC<AiHelpPromptModalProps> = ({
 
     const prompt = useMemo(() => t('aiHelp.prompt', {
         guideUrl: FOLIA_GUIDE_URL,
-        repoUrl: FOLIA_REPOSITORY_URL,
+        repoUrl: APP_UPDATE_REPOSITORY_URL,
         defaultValue: [
             'I am using Folia and need help with a problem.',
             '',
             `Folia Guide: ${FOLIA_GUIDE_URL}`,
-            `Folia repository: ${FOLIA_REPOSITORY_URL}`,
+            `Folia repository: ${APP_UPDATE_REPOSITORY_URL}`,
             '',
             'Please read these references as context, then help me understand and solve the problem I describe next. Ask for any missing details before making assumptions, and give me steps I can try safely.'
         ].join('\n')
@@ -87,7 +84,9 @@ export const AiHelpPromptModal: React.FC<AiHelpPromptModalProps> = ({
             {/* A group keeps the space a settings page has above its first card; here the sheet's own padding is that space. */}
             <div className="-mt-5">
                 <Group def={LINKS} bare>
-                    <Row label={iconLabel(BookOpen, t('aiHelp.docsTitle'))} onClick={() => openOutsideLink(FOLIA_DOCS_URL)}>
+                    <Row label={iconLabel(BookOpen, t('aiHelp.docsTitle'))} onClick={() => {
+                        void openExternalUrl(FOLIA_GUIDE_URL).catch((error: unknown) => console.warn('[Settings] 打开帮助文档失败', error));
+                    }}>
                         <Value>{t('aiHelp.openDocs')}</Value>
                     </Row>
                     {/*

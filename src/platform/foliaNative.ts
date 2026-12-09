@@ -97,7 +97,7 @@ interface FoliaNativePlugin {
      * 落在 App 私有缓存目录（无需存储权限），进度通过 `updateDownloadProgress` 事件
      * 往外推；返回的路径直接喂给 {@link installUpdate}。
      */
-    downloadUpdate(options: { url: string; fileName: string }): Promise<{ path: string; bytes: number }>;
+    downloadUpdate(options: { url: string; fileName: string; expectedSize: number }): Promise<{ path: string; bytes: number }>;
     /**
      * 把下载好的包交给系统安装器。
      *
@@ -471,7 +471,7 @@ export const watchUpdateDownloadProgress = (
 
 /** 下载更新包。文件名由原生侧清洗，这里只需保证带版本号即可。 */
 export const downloadUpdate = (
-    options: { url: string; fileName: string },
+    options: { url: string; fileName: string; expectedSize: number },
 ): Promise<{ path: string; bytes: number }> => FoliaNative.downloadUpdate(options);
 
 /**

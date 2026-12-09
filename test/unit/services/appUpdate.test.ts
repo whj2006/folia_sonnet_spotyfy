@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  checkForAppUpdate,
-  compareAppVersions,
-  parseAppVersion,
-  pickReleaseAsset,
+    APP_UPDATE_MANIFEST_URL,
+    APP_UPDATE_RELEASES_PAGE,
+    checkForAppUpdate,
+    compareAppVersions,
+    parseAppVersion,
+    pickReleaseAsset,
 } from '../../../src/services/appUpdate';
 
 // test/unit/services/appUpdate.test.ts
@@ -119,103 +121,74 @@ describe('pickReleaseAsset', () => {
   });
 });
 
-describe('checkForAppUpdate（update.json 版本清单）', () => {
-    const stubManifest = (payload: unknown, status = 200): void => {
-        vi.stubGlobal('fetch', vi.fn(async () => ({
+describe('checkForAppUpdate（GitHub 安卓发布）', () => {
+    const stubReleases = (payload: unknown, status = 200) => {
+        const fetch = vi.fn(async () => ({
             ok: status >= 200 && status < 300,
             status,
             json: async () => payload,
-        })));
+        }));
+        vi.stubGlobal('fetch', fetch);
+        vi.stubGlobal('__APP_VERSION__', '0.7.30.0');
+        return fetch;
     };
+
+    const release = (tag = 'android-v0.7.30.1', name = 'Folia-arm64.apk') => ({
+        tag_name: tag,
+        draft: false,
+        prerelease: true,
+        body: '更新内容',
+        assets: [{
+            name,
+            browser_download_url: `${APP_UPDATE_RELEASES_PAGE}/download/${tag}/${name}`,
+            size: 100,
+            state: 'uploaded',
+        }],
+    });
 
     afterEach(() => {
         vi.unstubAllGlobals();
     });
 
-    it('认 version + download_url 的最小清单', async () => {
-        stubManifest({
-            version: '0.7.19',
-            download_url: 'https://cdn.example.com/folia-sonnet-0.7.19-release.apk',
+    it('从本仓库选择最新的可安装安卓版本，忽略其他测试标签、草稿、未上传完与非 ARM64 产物', async () => {
+        const uploading = release('android-v0.7.34.0');
+        uploading.assets[0].state = 'new';
+        const fetch = stubReleases([
+            release('v8.0.0'), release('android-spotify-8.0.0-cleanup'),
+            { ...release('android-v9.0.0'), draft: true },
+            release('android-v0.7.35.0', 'Folia-x86.apk'),
+            uploading, release('android-v0.7.32.0', 'Folia-unsigned-arm64.apk'),
+            release(), release('android-v0.7.31.0'),
+        ]);
+        expect(await checkForAppUpdate()).toMatchObject({
+            status: 'update-available', currentVersion: '0.7.30.0', release: {
+                version: '0.7.31.0', tag: 'android-v0.7.31.0', notes: '更新内容',
+                pageUrl: `${APP_UPDATE_RELEASES_PAGE}/tag/android-v0.7.31.0`,
+                apk: { downloadUrl: `${APP_UPDATE_RELEASES_PAGE}/download/android-v0.7.31.0/Folia-arm64.apk`, sizeBytes: 100 },
+            },
         });
-
-        const result = await checkForAppUpdate();
-        expect(result.status).toBe('update-available');
-        // 单测里没有 __APP_VERSION__，当前版本按 0.0.0 算。
-        expect(result.currentVersion).toBe('0.0.0');
-        if (result.status !== 'update-available') return;
-        expect(result.release.version).toBe('0.7.19');
-        expect(result.release.apk?.downloadUrl)
-            .toBe('https://cdn.example.com/folia-sonnet-0.7.19-release.apk');
+        expect(fetch).toHaveBeenCalledWith(APP_UPDATE_MANIFEST_URL, expect.anything());
+        expect(APP_UPDATE_MANIFEST_URL).toContain('/repos/whj2006/folia_sonet_spotyfy/releases');
     });
 
-    it('version 带 v 前缀时比较前先去掉', async () => {
-        stubManifest({ version: 'v0.7.19', download_url: 'https://cdn.example.com/a.apk' });
-
-        const result = await checkForAppUpdate();
-        if (result.status === 'failed') throw new Error(result.message);
-        expect(result.release.version).toBe('0.7.19');
-        expect(result.release.tag).toBe('v0.7.19');
+    it('当前版本已是最新时不提示更新', async () => {
+        stubReleases([release('android-v0.7.30.0'), release('android-v0.7.29.2')]);
+        expect(await checkForAppUpdate()).toMatchObject({ status: 'up-to-date', currentVersion: '0.7.30.0' });
     });
 
-    it('清单版本不比当前新时是 up-to-date', async () => {
-        stubManifest({ version: '0.0.0', download_url: 'https://cdn.example.com/a.apk' });
-
-        expect((await checkForAppUpdate()).status).toBe('up-to-date');
+    it('拒绝其他仓库、外部站点和不匹配的发布地址', async () => {
+        const invalid = release();
+        invalid.assets[0].browser_download_url = 'https://github.com/Folia-CE/folia-sonnet/releases/download/android-v0.7.30.1/Folia-arm64.apk';
+        stubReleases([invalid]);
+        expect(await checkForAppUpdate()).toMatchObject({ status: 'failed', message: 'no-apk' });
     });
 
-    it('download_url 不是 apk 时报 no-apk，不给下载入口', async () => {
-        stubManifest({ version: '0.7.19', download_url: 'https://cdn.example.com/a.aab' });
-
-        const result = await checkForAppUpdate();
-        expect(result.status).toBe('failed');
-        if (result.status === 'failed') expect(result.message).toBe('no-apk');
-    });
-
-    it('缺 version 时报 empty-manifest', async () => {
-        stubManifest({ download_url: 'https://cdn.example.com/a.apk' });
-
-        const result = await checkForAppUpdate();
-        expect(result.status).toBe('failed');
-        if (result.status === 'failed') expect(result.message).toBe('empty-manifest');
-    });
-
-    it('清单给了 assets 就按后缀挑 apk', async () => {
-        stubManifest({
-            version: '0.7.19',
-            download_url: 'https://cdn.example.com/ignore.apk',
-            assets: [
-                { name: 'folia-sonnet-0.7.19-release.aab', browser_download_url: 'https://cdn.example.com/x.aab', size: 10 },
-                { name: 'folia-sonnet-0.7.19-release.apk', browser_download_url: 'https://cdn.example.com/x.apk', size: 42 },
-            ],
-        });
-
-        const result = await checkForAppUpdate();
-        if (result.status === 'failed') throw new Error(result.message);
-        expect(result.release.apk?.downloadUrl).toBe('https://cdn.example.com/x.apk');
-        expect(result.release.apk?.sizeBytes).toBe(42);
-    });
-
-    it('notes / page_url / size 是可选字段，缺了不报错', async () => {
-        stubManifest({
-            version: '0.7.19',
-            download_url: 'https://cdn.example.com/a.apk',
-            page_url: 'https://example.com/releases',
-            notes: '修了个 bug',
-            size: 1234,
-        });
-
-        const result = await checkForAppUpdate();
-        if (result.status === 'failed') throw new Error(result.message);
-        expect(result.release.pageUrl).toBe('https://example.com/releases');
-        expect(result.release.notes).toBe('修了个 bug');
-        expect(result.release.apk?.sizeBytes).toBe(1234);
-    });
-
-    it('清单拿不到时报 manifest-missing', async () => {
-        stubManifest(null, 404);
-
-        const result = await checkForAppUpdate();
-        expect(result.status).toBe('failed');
-        if (result.status === 'failed') expect(result.message).toBe('manifest-missing');
+    it('区分空发布、畸形应答和网络失败', async () => {
+        const fetch = stubReleases([]);
+        expect(await checkForAppUpdate()).toMatchObject({ status: 'failed', message: 'no-apk' });
+        fetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) });
+        expect(await checkForAppUpdate()).toMatchObject({ status: 'failed', message: 'empty-manifest' });
+        fetch.mockResolvedValue({ ok: false, status: 404, json: async () => null });
+        expect(await checkForAppUpdate()).toMatchObject({ status: 'failed', message: 'manifest-missing' });
     });
 });

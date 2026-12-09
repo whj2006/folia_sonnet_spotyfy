@@ -2735,9 +2735,6 @@
     }
   },
   "src/components/modal/AiHelpPromptModal.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "dedicatus/log-module-prefix": {
       "count": 1
     }
@@ -2994,11 +2991,6 @@
   },
   "src/components/modal/settings/pages/GeneralPage.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/components/modal/settings/pages/HelpPage.tsx": {
-    "@typescript-eslint/no-misused-promises": {
       "count": 1
     }
   },

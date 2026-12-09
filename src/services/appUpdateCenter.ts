@@ -158,7 +158,7 @@ export const startUpdateDownload = async (): Promise<void> => {
         phase: { kind: 'downloading', receivedBytes: 0, totalBytes: target.sizeBytes, percent: 0 },
     });
     try {
-        const outcome = await downloadUpdateApk(target.downloadUrl, target.version);
+        const outcome = await downloadUpdateApk(target.downloadUrl, target.version, target.sizeBytes);
         setState({ phase: { kind: 'downloaded', path: outcome.path } });
     } catch (error) {
         setState({ phase: { kind: 'failed', message: error instanceof Error ? error.message : 'download-failed' } });

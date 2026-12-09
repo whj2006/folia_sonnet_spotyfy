@@ -60,6 +60,8 @@ const failureKeyOf = (message: string): string => {
         case 'no-apk': return 'options.androidUpdateFailureNoApk';
         case 'download-timeout': return 'options.androidUpdateFailureDownloadTimeout';
         case 'download-http-error': return 'options.androidUpdateFailureDownloadHttpError';
+        case 'download-integrity': return 'options.androidUpdateFailureDownloadIntegrity';
+        case 'download-incompatible': return 'options.androidUpdateFailureDownloadIncompatible';
         case 'download-no-space': return 'options.androidUpdateFailureDownloadNoSpace';
         case 'download-file-error': return 'options.androidUpdateFailureDownloadFileError';
         case 'download-failed': return 'options.androidUpdateFailureDownloadFailed';

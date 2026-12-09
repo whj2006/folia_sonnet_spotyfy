@@ -8,59 +8,15 @@ import {
     type UpdateDownloadProgress,
 } from '../platform/foliaNative';
 
-// src/services/appUpdate.ts
-// 应用内检查更新（Android）。
-//
-// 版本清单：安卓读 **GitHub Releases 的 latest**（本 fork 自己的仓库），摊成一份小清单
-// （version / download_url / assets / published_at …），再走同一条比对 → 下载 → 交系统安装器
-// 的链路。原来读的是自建 CDN 上的静态 json（`{ version, download_url }`）：那份清单的
-// download_url 不带扩展名，解析出来是「没有可安装的 APK」，而且上面写的是上游的版本号，
-// 与本 fork 对不上。自建清单形状仍然兼容（toManifestPayload 认 version/download_url）。
-//
-// 桌面端那套走 electron-updater（主进程里查、下载、重启安装），Android 这里没有对应能力：
-// 应用**不允许**自己静默装更新，非 Play 分发必须落到系统安装器并让用户点确认。所以这条
-// 链路是：拉清单 → 比版本号 → 原生下载（带进度）→ 下完弹「立即安装」。
-//
-// 版本号来源是编译期注入的 `__APP_VERSION__`（vite.config.ts 从 package.json 读），
-// 和清单里的 version 直接对齐。
+// 安卓启动与设置页共用这个更新入口。仅接受本仓库明确标记的安卓更新。
+export const APP_UPDATE_REPOSITORY = 'whj2006/folia_sonet_spotyfy';
+export const APP_UPDATE_REPOSITORY_URL = `https://github.com/${APP_UPDATE_REPOSITORY}`;
+export const APP_UPDATE_RELEASES_PAGE = `${APP_UPDATE_REPOSITORY_URL}/releases`;
+export const APP_UPDATE_MANIFEST_URL = `https://api.github.com/repos/${APP_UPDATE_REPOSITORY}/releases?per_page=100`;
 
-/**
- * 版本清单地址。
- *
- * fork 自己的更新走 GitHub Releases 的 latest —— 上游那份静态清单（cdn.tangbot.xyz/update.json）
- * 里的 download_url 不带扩展名，解析出来是「没有可安装的 APK」；而且上面写的是上游的版本号，
- * 与本 fork 的 0.7.29.x 对不上。CI 打出来的产物名是 `folia-sonnet-<version>-release.apk`，
- * 正好能被下面按后缀挑产物的逻辑认出来。
- */
-export const APP_UPDATE_MANIFEST_URL = 'https://api.github.com/repos/Folia-CE/folia-sonnet/releases/latest';
-
-/** 打开发布页的兜底入口：清单里给了 page_url 就用清单的。 */
-export const APP_UPDATE_RELEASES_PAGE = `https://github.com/Folia-CE/folia-sonnet/releases`;
-
-/**
- * 请求超时。检查更新是个后台动作，网络对不上时不该让用户对着转圈等，
- * 超时后界面给的是一条能看懂的失败原因 + 手动入口。
- */
 const REQUEST_TIMEOUT_MS = 12_000;
-
-/** update.json 里我们用到的字段：只有 version 与 download_url 是必需的。 */
-type UpdateManifestPayload = {
-    version?: string;
-    download_url?: string;
-    /** Release 页面地址（可选）。 */
-    page_url?: string;
-    /** 更新日志（可选）。 */
-    notes?: string;
-    published_at?: string;
-    /** 包体积（可选，用于显示下载大小）。 */
-    size?: number;
-    /** 多产物（可选）：给了就按后缀挑 apk / aab。 */
-    assets?: Array<{
-        name?: string;
-        browser_download_url?: string;
-        size?: number;
-    }>;
-};
+const UPDATE_TAG = /^android-v(\d+\.\d+\.\d+(?:\.\d+)?)$/;
+const ARM64_APK_NAME = /^[a-z0-9._-]+-arm64(?:-v8a)?\.apk$/i;
 
 export type AppReleaseAsset = {
     name: string;
@@ -70,9 +26,9 @@ export type AppReleaseAsset = {
 };
 
 export type AppReleaseInfo = {
-    /** 去掉 v 前缀的版本号，例如 0.7.19；标签不带版本号时退回标签本身。 */
+    /** 安装包的版本号，例如 0.7.30.0。 */
     version: string;
-    /** 原始标签，例如 v0.7.19。 */
+    /** GitHub 发布标签，例如 android-v0.7.30.0。 */
     tag: string;
     /** Release 标题（可能为空）。 */
     name: string;
@@ -216,41 +172,53 @@ export const pickReleaseAsset = (
     };
 };
 
-/** 从下载地址里取文件名：`.../folia-sonnet-0.7.19-release.apk?x=1` → `folia-sonnet-0.7.19-release.apk`。 */
-const fileNameOf = (url: string): string => {
-    const withoutQuery = url.split(/[?#]/)[0];
-    const slash = withoutQuery.lastIndexOf('/');
-    const name = slash === -1 ? withoutQuery : withoutQuery.slice(slash + 1);
-    return name || 'folia-update.apk';
+type GithubReleasePayload = {
+    tag_name?: unknown;
+    name?: unknown;
+    body?: unknown;
+    published_at?: unknown;
+    draft?: unknown;
+    assets?: unknown;
 };
 
-const nonEmptyString = (value: unknown): string | null => (
-    typeof value === 'string' && value.trim() !== '' ? value.trim() : null
-);
+type GithubAssetPayload = {
+    name?: unknown;
+    browser_download_url?: unknown;
+    size?: unknown;
+    state?: unknown;
+};
 
-const toReleaseInfo = (payload: UpdateManifestPayload): AppReleaseInfo | null => {
-    const rawVersion = nonEmptyString(payload.version);
-    if (!rawVersion) return null;
-    const version = rawVersion.replace(/^v/i, '');
+const toReleaseInfo = (value: unknown): AppReleaseInfo | null => {
+    if (!value || typeof value !== 'object') return null;
+    const payload = value as GithubReleasePayload;
+    const tag = payload.tag_name;
+    if (payload.draft !== false || typeof tag !== 'string') return null;
+    const version = UPDATE_TAG.exec(tag)?.[1];
+    if (!version) return null;
 
-    const downloadUrl = nonEmptyString(payload.download_url) ?? '';
-    const assets = Array.isArray(payload.assets) ? payload.assets : [];
-    // 清单给了 assets 就按后缀挑；否则把 download_url 当安装包，但只认 .apk ——
-    // .aab 装不上，宁可报「没有可用安装包」也别让人白下一遍。
-    const apk = pickReleaseAsset(assets, 'apk')
-    ?? (assetExtensionOf(downloadUrl) === 'apk'
-        ? { name: fileNameOf(downloadUrl), downloadUrl, sizeBytes: Number(payload.size) || 0 }
-        : null);
+    const assets: unknown[] = Array.isArray(payload.assets) ? payload.assets : [];
+    const trustedAssets = assets.flatMap((value) => {
+        if (!value || typeof value !== 'object') return [];
+        const asset = value as GithubAssetPayload;
+        const name = asset.name;
+        if (asset.state !== 'uploaded' || typeof name !== 'string' || !ARM64_APK_NAME.test(name) || /(?:^|[-_.])unsigned(?:[-_.]|$)/i.test(name)) return [];
+        const url = `${APP_UPDATE_RELEASES_PAGE}/download/${tag}/${name}`;
+        const size = asset.size;
+        if (asset.browser_download_url !== url || typeof size !== 'number' || !Number.isSafeInteger(size) || size <= 0) return [];
+        return [{ name, browser_download_url: url, size }];
+    });
+    const apk = pickReleaseAsset(trustedAssets, 'apk');
+    if (!apk) return null;
 
     return {
         version,
-        tag: rawVersion,
-        name: '',
-        pageUrl: nonEmptyString(payload.page_url) ?? APP_UPDATE_RELEASES_PAGE,
-        notes: nonEmptyString(payload.notes) ?? '',
-        publishedAt: nonEmptyString(payload.published_at),
+        tag,
+        name: typeof payload.name === 'string' ? payload.name : '',
+        pageUrl: `${APP_UPDATE_RELEASES_PAGE}/tag/${tag}`,
+        notes: typeof payload.body === 'string' ? payload.body : '',
+        publishedAt: typeof payload.published_at === 'string' ? payload.published_at : null,
         apk,
-        aab: pickReleaseAsset(assets, 'aab'),
+        aab: null,
     };
 };
 
@@ -272,102 +240,42 @@ const describeFetchFailure = (error: unknown): string => {
     return message;
 };
 
-/**
- * 把 GitHub Releases 的 latest 应答摊成上面那份清单的形状。
- *
- * 也认原本那份清单形状（`version` + `download_url`）：自建清单还能用，单测与本机调试
- * 都是直接把一份清单喂进来的。
- */
-type GithubReleasePayload = {
-    tag_name?: unknown;
-    name?: unknown;
-    html_url?: unknown;
-    body?: unknown;
-    published_at?: unknown;
-    draft?: unknown;
-    prerelease?: unknown;
-    assets?: Array<{ name?: unknown; browser_download_url?: unknown; size?: unknown }>;
-};
-
-const toManifestPayload = (payload: GithubReleasePayload & Partial<UpdateManifestPayload>): UpdateManifestPayload => {
-    if (nonEmptyString(payload?.version) || nonEmptyString(payload?.download_url)) {
-        return payload;
-    }
-    return {
-        version: nonEmptyString(payload?.tag_name) ?? undefined,
-        page_url: nonEmptyString(payload?.html_url) ?? undefined,
-        notes: nonEmptyString(payload?.body) ?? undefined,
-        published_at: nonEmptyString(payload?.published_at) ?? undefined,
-        assets: Array.isArray(payload?.assets)
-            ? payload.assets.map((asset) => ({
-                name: nonEmptyString(asset?.name) ?? undefined,
-                browser_download_url: nonEmptyString(asset?.browser_download_url) ?? undefined,
-                size: typeof asset?.size === 'number' ? asset.size : undefined,
-            }))
-            : undefined,
-    };
-};
-
-/**
- * 取一次版本清单。
- *
- * 安卓上优先走原生 OkHttp 桥：GitHub API 回的 CORS 头虽然允许任意源，但 WebView 里
- * 走 fetch 会带上浏览器自己的 UA 并受同源策略、缓存策略两层影响，原生侧没有这些问题。
- * 桥也没拿到时再退回全局 fetch，好让失败原因是真实的 HTTP 状态而不是一句「桥不可用」。
- */
-const fetchUpdateManifest = async (signal?: AbortSignal): Promise<UpdateManifestPayload> => {
-    const readRaw = async (): Promise<unknown> => {
-        if (isNativeHttpAvailable()) {
-            try {
-                const text = await nativeGetText(APP_UPDATE_MANIFEST_URL, REQUEST_TIMEOUT_MS);
-                return JSON.parse(text);
-            } catch {
-                // 落到下面的 fetch。
-            }
+/** 原生桥取不到公开发布列表时，通过 WebView 重试。 */
+const fetchUpdateReleases = async (signal?: AbortSignal): Promise<unknown> => {
+    signal?.throwIfAborted();
+    if (isNativeHttpAvailable()) {
+        try {
+            const text = await nativeGetText(APP_UPDATE_MANIFEST_URL, REQUEST_TIMEOUT_MS);
+            signal?.throwIfAborted();
+            return JSON.parse(text) as unknown;
+        } catch {
+            signal?.throwIfAborted();
         }
-        return fetchJsonWithRetry<unknown>(
-            APP_UPDATE_MANIFEST_URL,
-            {
-                signal,
-                // 检查更新不该读到上一次的应答：GitHub API 的缓存策略由它自己管。
-                cache: 'no-store',
-                headers: { Accept: 'application/vnd.github+json' },
-            },
-            { timeoutMs: REQUEST_TIMEOUT_MS },
-        );
-    };
-
-    return toManifestPayload((await readRaw()) as GithubReleasePayload & Partial<UpdateManifestPayload>);
+    }
+    return fetchJsonWithRetry<unknown>(
+        APP_UPDATE_MANIFEST_URL,
+        { signal, cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } },
+        { timeoutMs: REQUEST_TIMEOUT_MS },
+    );
 };
 
-/**
- * 检查更新。
- *
- * 拉一次 update.json，比版本号。清单里少字段不报错（version 与 download_url 之外的都是
- * 可选），但拿不到可装的 apk 会明确报出来 —— 静默不给下载按钮只会让人以为没更新。
- *
- * 请求失败不抛异常 —— 界面要的是一条能展示的失败原因 + 手动入口，不是一次未捕获拒绝。
- */
 export const checkForAppUpdate = async (signal?: AbortSignal): Promise<AppUpdateCheckResult> => {
     const currentVersion = getCurrentAppVersion();
     try {
-        const payload = await fetchUpdateManifest(signal);
+        const payload = await fetchUpdateReleases(signal);
+        if (!Array.isArray(payload)) return { status: 'failed', currentVersion, message: 'empty-manifest' };
 
-        const release = toReleaseInfo(payload ?? {});
-        if (!release) {
-            return { status: 'failed', currentVersion, message: 'empty-manifest' };
-        }
-        if (!release.apk) {
-            return { status: 'failed', currentVersion, message: 'no-apk' };
-        }
-
+        const releases: unknown[] = payload;
+        const release = releases.reduce<AppReleaseInfo | null>((latest, value) => {
+            const item = toReleaseInfo(value);
+            return item && (!latest || compareAppVersions(item.version, latest.version) > 0) ? item : latest;
+        }, null);
+        if (!release) return { status: 'failed', currentVersion, message: 'no-apk' };
         return compareAppVersions(release.version, currentVersion) > 0
             ? { status: 'update-available', currentVersion, release }
             : { status: 'up-to-date', currentVersion, release };
     } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-            throw error; // 调用方主动取消不算失败。
-        }
+        if (error instanceof Error && error.name === 'AbortError') throw error;
         return { status: 'failed', currentVersion, message: describeFetchFailure(error) };
     }
 };
@@ -394,15 +302,16 @@ export const onUpdateDownloadProgress = (
 export const downloadUpdateApk = async (
     downloadUrl: string,
     version: string,
+    expectedSize: number,
 ): Promise<UpdateDownloadOutcome> => {
     const fileName = `folia-sonnet-${version}.apk`;
     try {
-        const result = await downloadUpdate({ url: downloadUrl, fileName });
+        const result = await downloadUpdate({ url: downloadUrl, fileName, expectedSize });
         const path = typeof result?.path === 'string' ? result.path : '';
         if (!path) throw new Error('Update download returned no file path');
         return { path, bytes: Number(result?.bytes) || 0 };
     } catch (error) {
-        throw new Error(describeDownloadFailure(error));
+        throw new Error(describeDownloadFailure(error), { cause: error });
     }
 };
 
@@ -431,7 +340,9 @@ const describeDownloadFailure = (error: unknown): string => {
     const message = error instanceof Error ? error.message : String(error);
     if (/timed out|AbortError/i.test(message)) return 'download-timeout';
     if (/HTTP 4(03|04)/.test(message)) return 'download-http-error';
+    if (message.includes('Update package size mismatch')) return 'download-integrity';
+    if (message.includes('Update package does not match app')) return 'download-incompatible';
     if (/ENOSPC|No space/i.test(message)) return 'download-no-space';
-    if (/not shareable|FileProvider/i.test(message)) return 'download-file-error';
+    if (/not shareable|FileProvider|Unable to save the update package/i.test(message)) return 'download-file-error';
     return 'download-failed';
 };
