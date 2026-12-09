@@ -168,7 +168,7 @@ describe('checkForAppUpdate（GitHub 安卓发布）', () => {
             },
         });
         expect(fetch).toHaveBeenCalledWith(APP_UPDATE_MANIFEST_URL, expect.anything());
-        expect(APP_UPDATE_MANIFEST_URL).toContain('/repos/whj2006/folia_sonet_spotyfy/releases');
+        expect(APP_UPDATE_MANIFEST_URL).toContain('/repos/whj2006/folia_sonnet_spotyfy/releases');
     });
 
     it('当前版本已是最新时不提示更新', async () => {

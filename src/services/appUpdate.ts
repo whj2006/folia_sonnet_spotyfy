@@ -9,7 +9,7 @@ import {
 } from '../platform/foliaNative';
 
 // 安卓启动与设置页共用这个更新入口。仅接受本仓库明确标记的安卓更新。
-export const APP_UPDATE_REPOSITORY = 'whj2006/folia_sonet_spotyfy';
+export const APP_UPDATE_REPOSITORY = 'whj2006/folia_sonnet_spotyfy';
 export const APP_UPDATE_REPOSITORY_URL = `https://github.com/${APP_UPDATE_REPOSITORY}`;
 export const APP_UPDATE_RELEASES_PAGE = `${APP_UPDATE_REPOSITORY_URL}/releases`;
 export const APP_UPDATE_MANIFEST_URL = `https://api.github.com/repos/${APP_UPDATE_REPOSITORY}/releases?per_page=100`;

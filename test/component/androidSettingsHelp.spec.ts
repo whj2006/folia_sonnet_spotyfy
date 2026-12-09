@@ -24,9 +24,9 @@ test('Android Help shows the fork updater and project without upstream community
     await expect(help.getByText(/QQ group|Join the community|Baidu Drive|Quark Drive/)).toHaveCount(0);
 
     await help.getByRole('button', { name: 'Open release page' }).click();
-    await help.getByRole('button', { name: 'whj2006/folia_sonet_spotyfy' }).click();
+    await help.getByRole('button', { name: 'whj2006/folia_sonnet_spotyfy' }).click();
     expect(await page.evaluate(() => (window as unknown as { openedUrls: string[] }).openedUrls)).toEqual([
-        'https://github.com/whj2006/folia_sonet_spotyfy/releases',
-        'https://github.com/whj2006/folia_sonet_spotyfy',
+        'https://github.com/whj2006/folia_sonnet_spotyfy/releases',
+        'https://github.com/whj2006/folia_sonnet_spotyfy',
     ]);
 });
