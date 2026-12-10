@@ -1,4 +1,4 @@
-import { useSpotifyFollowSettingsStore } from '../../stores/useSpotifyFollowSettingsStore';
+import type { useSpotifyFollowSettingsStore } from '../../stores/useSpotifyFollowSettingsStore';
 
 // Settings, the shortcut, and palette commands use the same device-mode checks.
 type FollowState = ReturnType<typeof useSpotifyFollowSettingsStore.getState>;
