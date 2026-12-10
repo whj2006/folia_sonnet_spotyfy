@@ -1019,6 +1019,10 @@ export default {
                 "title": "Reposition song card",
                 "description": "Drag the now playing card to a new position"
             },
+            "settings-android-playback-mode": {
+                "title": "Spotify playback mode",
+                "description": "Choose Premium Connect or follow the phone"
+            },
             "settings-ai-provider": {
                 "title": "AI provider settings",
                 "description": "Choose an AI provider and model"
@@ -2837,6 +2841,22 @@ export default {
         "extraTranslation": "Translation",
         "extraRomanization": "Romanization",
         "nothingSelected": "Pick at least one source and one format"
+    },
+    "spotifyFollow": {
+        "connectRequired": "Follow device mode is active. Play in Spotify or switch to Premium Connect.",
+        "title": "Spotify playback",
+        "mode": "Playback mode",
+        "connect": "Connect",
+        "follow": "Follow device",
+        "accessHint": "Allow Folia to read the Android media session, then play something in Spotify on this phone.",
+        "openAccess": "Open notification access",
+        "waiting": "Waiting for Spotify on this phone.",
+        "nowPlaying": "Following {{title}}",
+        "openLyrics": "Open lyrics",
+        "import": "Import LRC",
+        "imported": "Lyrics saved for {{title}}",
+        "importError": "Choose an LRC file with timed lyrics.",
+        "accessError": "Could not open Android notification access settings."
     },
     "lyricFile": {
         "button": "Import / export lyrics",

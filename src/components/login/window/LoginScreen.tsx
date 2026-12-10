@@ -22,6 +22,9 @@ import FormLogin from './FormLogin';
 import LoginWindow from './LoginWindow';
 import PlatformColumn from './PlatformColumn';
 import SetupChecklist from './SetupChecklist';
+import { SpotifyAndroidModePicker, SpotifyFollowActions } from '../../spotify/SpotifyAndroidMode';
+import { supportsSpotifyFollow } from '../../../services/onlineMusic/spotify/spotifyFollowNative';
+import { useSpotifyFollowSettingsStore } from '../../../stores/useSpotifyFollowSettingsStore';
 
 // src/components/login/window/LoginScreen.tsx
 // 登录窗口此刻画什么：从「选中了哪一行、登录走到哪一步、失败是哪一种情况」定出那一块画、标题、
@@ -102,6 +105,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     const { t } = useTranslation();
     const still = useKitReducedMotion();
     const providerId = chosen?.providerId ?? null;
+    const mode = useSpotifyFollowSettingsStore(state => state.mode);
+    const hasModePicker = providerId === 'spotify' && supportsSpotifyFollow();
+    const followsDevice = hasModePicker && mode === 'follow';
     const summary = rows.find(row => row.providerId === providerId) ?? null;
     const label = summary ? providerDisplayName(t, summary, providerId ?? '') : providerId ?? '';
     const inBrowser = login?.inBrowser ?? false;
@@ -240,11 +246,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <LoginWindow
             isOpen={isOpen}
             onClose={onClose}
-            title={providerId ? t('home.loginToProvider', { provider: label }) : t('login.title')}
+            title={followsDevice ? t('spotifyFollow.title') : providerId ? t('home.loginToProvider', { provider: label }) : t('login.title')}
             closeTip={t('home.closeLogin')}
             providerId={providerId}
             providerLabel={label}
-            rings={scene === 'code' || scene === 'browser'}
+            rings={!followsDevice && (scene === 'code' || scene === 'browser')}
             origin={origin}
             quiet={shownDone}
             leavesThrough={shownDone}
@@ -263,7 +269,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 />
             )}
             column={lie => <PlatformColumn rows={rows} chosenId={providerId} onChoose={row => handleChoose(row.providerId)} onAllProvidersChosen={onAllProvidersChosen} lie={lie} />}
-            tile={(
+            tile={<div className={hasModePicker ? 'flex max-w-full flex-col items-center gap-2' : 'contents'}>
                 <LoginTile
                     tileRef={element => { doneParts.current.tile = element; }}
                     doneLayer={playing && colours ? (source, onPaper) => (
@@ -280,8 +286,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     refreshLabel={retryLabel}
                     pendingText={t('home.loginMethodPending')}
                 />
-            )}
-            message={scene === 'form' && providerId
+                {hasModePicker && <SpotifyAndroidModePicker />}
+            </div>}
+            message={followsDevice ? <SpotifyFollowActions onOpen={onClose} /> : scene === 'form' && providerId
                 ? <FormLogin providerId={providerId} onSubmitForm={values => onSubmitForm(providerId, values)} />
                 : (
                     <LoginMessage
@@ -300,7 +307,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         steps={stepMarks(scene, inBrowser, login?.checksAfterLogin ?? false)}
                     />
                 )}
-            below={details ? <Unfold open={detailsOpen}>{details}</Unfold> : checklist}
+            below={followsDevice ? undefined : details ? <Unfold open={detailsOpen}>{details}</Unfold> : checklist}
         />
         {shownDone && providerId && <LoginDoneFlight parts={doneParts} providerId={providerId} label={label} user={summary?.user ?? null} />}
         </>

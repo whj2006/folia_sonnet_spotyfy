@@ -1,5 +1,6 @@
 import type { UnifiedSong } from '../../../types';
 import type { LoginMethod, OnlineMusicProvider, ProviderUser, LoginState } from '../../../types/onlineMusic';
+import { OnlineProviderError } from '../../../types/onlineMusic';
 import { isAndroidAppShell } from '../../../platform/runtime';
 import { createProviderSongMetadata } from '../../../utils/songMetadata';
 import { parseLyricsByFormat } from '../../../utils/lyrics/parserCore';
@@ -25,6 +26,8 @@ import { checkSpotifyAfterLogin, getSpotifySetup, runSpotifySetupAction } from '
 import { isSpotifyNativeAvailable } from './spotifyNative';
 import { resetSpotifyConnectPlayback, spotifyConnectPlayback } from './spotifyConnectPlayback';
 import { getSpotifyAndroidLyrics } from './spotifyAndroidLyrics';
+import { supportsSpotifyFollow } from './spotifyFollowNative';
+import { useSpotifyFollowSettingsStore } from '../../../stores/useSpotifyFollowSettingsStore';
 
 // src/services/onlineMusic/spotify/spotifyProvider.ts
 // Spotify adapter. Sign-in happens in the browser where the person is already signed in to
@@ -39,6 +42,7 @@ const DEFAULT_LOGIN_TTL_MS = 10 * 60 * 1000;
 // own time: the desktop side answers it expired then.
 const LOGIN_SETTLE_MS = 60 * 1000 + 30 * 1000;
 const SEARCH_ROWS = 50;
+const followsDevice = () => supportsSpotifyFollow() && useSpotifyFollowSettingsStore.getState().mode === 'follow';
 // A search is walked this many rows deep at most.
 const SEARCH_MAX_ROWS = 300;
 
@@ -104,7 +108,7 @@ export const spotifyProvider: OnlineMusicProvider = {
         get likes() { return !isSpotifyNativeAvailable(); },
         get playlistTrackMutations() { return !isSpotifyNativeAvailable(); },
         get playlistSubscription() { return !isSpotifyNativeAvailable(); },
-        get externalPlayback() { return isSpotifyNativeAvailable() || spotifyPlaysThroughSoloist(); },
+        get externalPlayback() { return isSpotifyNativeAvailable() ? !followsDevice() : spotifyPlaysThroughSoloist(); },
     },
     normalizeSong: normalizeSpotifySong, normalizeUser: normalizeSpotifyUser, normalizeCollection: normalizeSpotifyCollection,
     songMetadata: { getSongMetadata: createProviderSongMetadata },
@@ -154,6 +158,9 @@ export const spotifyProvider: OnlineMusicProvider = {
         },
     },
     playback: {
+        getAvailability: () => followsDevice()
+            ? { state: 'unknown', reason: 'restricted', playbackBlockMessage: i18n.t('spotifyFollow.connectRequired') }
+            : { state: 'unknown' },
         async getSongDetail(id) {
             const track = (await querySpotify<TrackAnswer>('getTrack', { uri: spotifyUri('track', String(id)) })).trackUnion;
             return spotifySongOf(track && { ...track, artists: { items: [...(track.firstArtist?.items ?? []), ...(track.otherArtists?.items ?? [])] } });
@@ -164,6 +171,7 @@ export const spotifyProvider: OnlineMusicProvider = {
         // Spotify's own audio, for paying accounts only (Spotify's rule for every player that is not
         // its own): a free account is answered `subscription-required`. The URL is the desktop app's own.
         async getAudioSource(song, quality) {
+            if (followsDevice()) throw new OnlineProviderError('unsupported', i18n.t('spotifyFollow.connectRequired'), 'spotify', 'follow-mode');
             const id = requireSpotifySong(song);
             const startedAt = Date.now();
             const audio = await requestSpotify<SpotifyWireAudio>('audio', { id, quality });

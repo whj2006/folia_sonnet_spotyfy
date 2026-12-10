@@ -85,6 +85,7 @@ exports[`command palette registry contract > keeps the registered command order 
   "sleep-timer",
   "settings-now-playing-card-position",
   "provider-playback-setup",
+  "settings-android-playback-mode",
   "settings-options",
   "settings-appearance",
   "settings-ai-provider",

@@ -1019,6 +1019,10 @@ export default {
                 "title": "Đổi vị trí thẻ bài hát",
                 "description": "Kéo thẻ bài hát đang phát đến vị trí mới"
             },
+            "settings-android-playback-mode": {
+                "title": "Chế độ phát Spotify",
+                "description": "Chọn Premium Connect hoặc theo dõi điện thoại"
+            },
             "settings-ai-provider": {
                 "title": "Cài đặt nhà cung cấp AI",
                 "description": "Chọn nhà cung cấp AI và mô hình"
@@ -2837,6 +2841,22 @@ export default {
         "extraTranslation": "Bản dịch",
         "extraRomanization": "Phiên âm La-tinh",
         "nothingSelected": "Chọn ít nhất một nguồn và một định dạng"
+    },
+    "spotifyFollow": {
+        "connectRequired": "Đang theo dõi thiết bị. Hãy phát trong Spotify hoặc chuyển sang Premium Connect.",
+        "title": "Phát Spotify",
+        "mode": "Chế độ phát",
+        "connect": "Connect",
+        "follow": "Theo dõi thiết bị",
+        "accessHint": "Cho phép Folia đọc phiên phát Android, rồi phát một bài trong Spotify trên điện thoại này.",
+        "openAccess": "Mở quyền truy cập thông báo",
+        "waiting": "Đang chờ Spotify trên điện thoại này.",
+        "nowPlaying": "Đang theo dõi {{title}}",
+        "openLyrics": "Mở lời bài hát",
+        "import": "Nhập LRC",
+        "imported": "Đã lưu lời cho {{title}}",
+        "importError": "Chọn tệp LRC có lời được đồng bộ thời gian.",
+        "accessError": "Không thể mở cài đặt quyền truy cập thông báo Android."
     },
     "lyricFile": {
         "button": "Nhập / xuất lời bài hát",

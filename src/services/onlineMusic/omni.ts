@@ -1246,6 +1246,7 @@ export const omni = {
 
     canPlaySong(song: SongResult): boolean {
         const provider = getOnlineMusicProviderForSong(song);
+        if (provider?.playback?.getAvailability?.(song).playbackBlockMessage) return false;
         return Boolean(provider?.playback) || (canPlaySongExternally(song) && provider?.externalPlayback?.canPlay?.(song) !== false);
     },
 

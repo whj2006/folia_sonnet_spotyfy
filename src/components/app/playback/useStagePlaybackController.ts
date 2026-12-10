@@ -5,6 +5,9 @@ import { LyricParserFactory } from '../../../utils/lyrics/LyricParserFactory';
 import { getFromCache, removeFromCache, saveToCache } from '../../../services/db';
 import { NowPlayingProvider } from '../../../services/nowPlayingProvider';
 import { usePlayerCapSource } from '../../../hooks/usePlayerCapSource';
+import { detachSpotifyConnectForFollow, useSpotifyFollow } from '../../../hooks/spotify/useSpotifyFollow';
+import { supportsSpotifyFollow } from '../../../services/onlineMusic/spotify/spotifyFollowNative';
+import { useSpotifyFollowSettingsStore } from '../../../stores/useSpotifyFollowSettingsStore';
 import { findLatestActiveLineIndex, hasRenderableLyrics } from '../../../utils/appPlaybackHelpers';
 import { buildStageEntryKey, getStageLyricsSessionTimeline, getStageLyricsTimelineBounds, latestStageLyricsClock, stageLyricsClockTimeSec, withLatestStageLyricsClock } from '../../../utils/appStageHelpers';
 import { getPlaybackSongKey, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../../utils/appPlaybackGuards';
@@ -199,15 +202,23 @@ export function useStagePlaybackController({
     const stageActiveEntryKind = stageStatus?.activeEntryKind ?? null;
     const stageLyricsSession = stageStatus?.lyricsSession ?? null;
     const stageMediaSession = stageStatus?.mediaSession ?? null;
+    const followSelected = useSpotifyFollowSettingsStore(state => state.mode === 'follow');
+    const followEnabled = followSelected && supportsSpotifyFollow();
+    const follow = useSpotifyFollow(followEnabled);
+    const followOpenRequest = useSpotifyFollowSettingsStore(state => state.openRequest);
+    const handledFollowRequest = useRef(0);
+    const wasFollowingDevice = useRef(false);
+    const usesDeviceStage = followEnabled && (follow.hasAccess || (!enablePlayerCapStage && !enableNowPlayingStage));
     const stageSource: StageSource | null = isElectronWindow
         ? (stageStatus?.modeEnabled ? (stageStatus?.source ?? 'stage-api') : null)
-        : (enablePlayerCapStage ? 'playercap' : (enableNowPlayingStage ? 'now-playing' : null));
+        : (usesDeviceStage ? 'device-media' : enablePlayerCapStage ? 'playercap' : (enableNowPlayingStage ? 'now-playing' : null));
     const isNowPlayingStageActive = activePlaybackContext === 'stage' && stageSource === 'now-playing';
     const shouldPublishNowPlayingState = isDev || isNowPlayingStageActive;
     shouldPublishNowPlayingStateRef.current = shouldPublishNowPlayingState;
 
     // === PlayerCap stage source (third source): reuses usePlayerCapSource, passively mirrored to the main playback pane; the OBS SSE source inherits it automatically, source-agnostic ===
-    const isPlayerCapStageActive = activePlaybackContext === 'stage' && stageSource === 'playercap';
+    const hasPassiveStageSource = stageSource === 'playercap' || stageSource === 'device-media';
+    const isPassiveStageActive = activePlaybackContext === 'stage' && hasPassiveStageSource;
     const { state: playerCapState, players: playerCapPlayers, getCurrentTimeSec: getPlayerCapTimeSec } = usePlayerCapSource({
         enabled: stageSource === 'playercap',
         host: playerCapHost,
@@ -215,8 +226,17 @@ export function useStagePlaybackController({
         timeBasis: playerCapTimeBasis,
         sticky: playerCapSticky,
     });
-    const getPlayerCapDisplayTime = useCallback((nowMs = Date.now()) => getPlayerCapTimeSec(nowMs), [getPlayerCapTimeSec]);
+    const getDeviceDisplayTime = follow.getCurrentTimeSec;
+    const getPassiveStageDisplayTime = useCallback((nowMs = Date.now()) => (
+        usesDeviceStage ? getDeviceDisplayTime() : getPlayerCapTimeSec(nowMs)
+    ), [usesDeviceStage, getDeviceDisplayTime, getPlayerCapTimeSec]);
     const playerCapConnectionStatus = playerCapState.connectionStatus;
+    const passiveTrack = usesDeviceStage ? follow.stageTrack : playerCapState.track;
+    const passiveTrackKey = usesDeviceStage ? follow.trackKey : null;
+    const passiveLyrics = usesDeviceStage ? follow.lyrics : playerCapState.lyrics;
+    const passiveSwitching = !usesDeviceStage && Boolean(playerCapState.activePlayer);
+    const passiveDurationSec = usesDeviceStage ? follow.durationSec : playerCapState.clock.durationSec;
+    const passivePlaying = usesDeviceStage ? follow.playing : playerCapState.playerState === 'playing';
     const playerCapSongIdRef = useRef(-1);
     const playerCapSongKeyRef = useRef('');
 
@@ -970,7 +990,11 @@ export function useStagePlaybackController({
     }, []);
 
     const openStagePlayer = useCallback(async () => {
-        if ((stageSource === 'now-playing' || stageSource === 'playercap') && activePlaybackContext === 'stage') {
+        if (stageSource === 'device-media' && !follow.hasAccess) {
+            setStatusMsg({ type: 'info', text: t('spotifyFollow.accessHint') });
+            return;
+        }
+        if ((stageSource === 'now-playing' || hasPassiveStageSource) && activePlaybackContext === 'stage') {
             navigateToPlayer();
             return;
         }
@@ -983,7 +1007,17 @@ export function useStagePlaybackController({
             stagePlaybackSnapshotRef.current = buildPlaybackSnapshot();
         }
 
-        if (stageSource === 'playercap') {
+        if (stageSource === 'device-media') {
+            detachSpotifyConnectForFollow();
+            audioRef.current?.pause();
+            clearPlaybackSurface();
+            stagePlaybackSnapshotRef.current = null;
+            setActivePlaybackContext('stage');
+            navigateToPlayer();
+            return;
+        }
+
+        if (hasPassiveStageSource) {
             // Passive source: switch to the stage context and navigate; the main playback pane is filled by the reactive mirror effect.
             clearMainPlaybackContext();
             stagePlaybackSnapshotRef.current = null;
@@ -1045,8 +1079,12 @@ export function useStagePlaybackController({
     }, [
         activePlaybackContext,
         applyPlaybackSnapshot,
+        audioRef,
         buildPlaybackSnapshot,
         clearMainPlaybackContext,
+        clearPlaybackSurface,
+        follow.hasAccess,
+        hasPassiveStageSource,
         loadNowPlayingIntoPlayback,
         loadStageLyricsIntoPlayback,
         loadStageSessionIntoPlayback,
@@ -1061,6 +1099,12 @@ export function useStagePlaybackController({
         syncStageLyricsClock,
         t,
     ]);
+
+    useEffect(() => {
+        if (followOpenRequest === handledFollowRequest.current) return;
+        handledFollowRequest.current = followOpenRequest;
+        if (followEnabled && follow.hasAccess) void openStagePlayer();
+    }, [follow.hasAccess, followEnabled, followOpenRequest, openStagePlayer]);
 
     const leaveStagePlayback = useCallback(() => {
         if (activePlaybackContext !== 'stage') {
@@ -1274,7 +1318,7 @@ export function useStagePlaybackController({
     }, [activePlaybackContext, currentTime, setDuration, setPlayerState, setStageStatus, stageActiveEntryKind, syncStageLyricsClock]);
 
     useEffect(() => {
-        if (stageSource === 'now-playing') {
+        if (stageSource === 'now-playing' || stageSource === 'device-media') {
             lastLoadedStageEntryKeyRef.current = null;
             stagePlaybackSnapshotRef.current = null;
             return;
@@ -1436,18 +1480,18 @@ export function useStagePlaybackController({
 
     // PlayerCap → main playback pane (passive mirror). Lyrics are already LyricData (no parsing); cover/duration/track update with each event, audio is left empty so <audio> does not hijack the clock.
     useEffect(() => {
-        if (stageSource !== 'playercap' || activePlaybackContext !== 'stage') {
+        if (!isPassiveStageActive) {
             return;
         }
-        const track = playerCapState.track;
-        const nextLyrics = playerCapState.lyrics;
+        const track = passiveTrack;
+        const nextLyrics = passiveLyrics;
         // Mid source-switch (the active player has changed, new content hasn't arrived yet for that brief window): keep the previous song's content to avoid flashing the empty-state overlay in the main view
         // (Folia's empty state depends on currentSong=null). Only genuine idle (activePlayer is empty) actually clears. Consistent with the OBS output's look and feel.
-        if (!track && !nextLyrics && playerCapState.activePlayer) {
+        if (!track && !nextLyrics && passiveSwitching) {
             return;
         }
-        const durationSec = playerCapState.clock.durationSec;
-        const key = `${track?.title ?? ''}|${track?.name ?? ''}|${track?.artist ?? ''}`;
+        const durationSec = passiveDurationSec;
+        const key = passiveTrackKey ?? `${track?.title ?? ''}|${track?.name ?? ''}|${track?.artist ?? ''}`;
         if (key !== playerCapSongKeyRef.current) {
             playerCapSongKeyRef.current = key;
             playerCapSongIdRef.current -= 1; // one stable negative id per new song, triggers the main app's song-change side effects (theme/offset/etc.)
@@ -1476,14 +1520,15 @@ export function useStagePlaybackController({
         setDuration(durationSec);
         // Nothing was awaited since the song became current; a track PlayerCap sent without lyrics
         // may get some from a mod.
-        if (song) supplyLyricsAfterEmptyLoad();
+        if (song && !usesDeviceStage) supplyLyricsAfterEmptyLoad();
     }, [
-        stageSource,
-        activePlaybackContext,
-        playerCapState.track,
-        playerCapState.lyrics,
-        playerCapState.activePlayer,
-        playerCapState.clock.durationSec,
+        isPassiveStageActive,
+        usesDeviceStage,
+        passiveTrack,
+        passiveTrackKey,
+        passiveLyrics,
+        passiveSwitching,
+        passiveDurationSec,
         pendingResumeTimeRef,
         setAudioSrc,
         setCachedCoverUrl,
@@ -1496,22 +1541,25 @@ export function useStagePlaybackController({
     ]);
 
     useEffect(() => {
-        if (!isPlayerCapStageActive) {
+        if (!isPassiveStageActive) {
             return;
         }
-        const nextPlayerState = playerCapState.playerState === 'playing' ? PlayerState.PLAYING : PlayerState.PAUSED;
+        const nextPlayerState = passivePlaying ? PlayerState.PLAYING : PlayerState.PAUSED;
         setPlayerState(current => current === nextPlayerState ? current : nextPlayerState);
-    }, [isPlayerCapStageActive, playerCapState.playerState, setPlayerState]);
+    }, [isPassiveStageActive, passivePlaying, setPlayerState]);
 
     useEffect(() => {
-        if (activePlaybackContext !== 'stage' || stageSource) {
+        const leftDeviceFollow = wasFollowingDevice.current && !usesDeviceStage;
+        wasFollowingDevice.current = usesDeviceStage;
+        if (activePlaybackContext !== 'stage' || (stageSource && !leftDeviceFollow)) {
             return;
         }
 
         stagePlaybackSnapshotRef.current = null;
         setActivePlaybackContext('main');
-        clearMainPlaybackContext();
-    }, [activePlaybackContext, clearMainPlaybackContext, setActivePlaybackContext, stageSource]);
+        if (leftDeviceFollow) applyPlaybackSnapshot(mainPlaybackSnapshotRef.current);
+        else clearMainPlaybackContext();
+    }, [activePlaybackContext, applyPlaybackSnapshot, clearMainPlaybackContext, usesDeviceStage, setActivePlaybackContext, stageSource]);
 
     // Wrapped so the callbacks this hook hands back keep one identity for the app's lifetime. They
     // are all invoked from events or effects, and their churn was what kept every build*Model memo
@@ -1531,8 +1579,8 @@ export function useStagePlaybackController({
         nowPlayingPaused,
         nowPlayingDebugInfo,
         isNowPlayingStageActive,
-        isPlayerCapStageActive,
-        getPlayerCapDisplayTime,
+        isPassiveStageActive,
+        getPassiveStageDisplayTime,
         playerCapConnectionStatus,
         playerCapPlayers,
         mainPlaybackSnapshotRef,

@@ -174,6 +174,8 @@ export type ProviderSongUnavailableReason = 'taken-down' | 'restricted';
 export interface ProviderSongAvailability {
     state: ProviderSongAvailabilityState;
     label?: string;
+    /** A local playback-mode restriction known before starting; neither account failure nor a removed song. */
+    playbackBlockMessage?: string;
     /**
      * state 'unavailable' 只能搭配 'taken-down'；不带 reason 的 'unavailable'（mod provider）也按 taken-down 处理。
      * 权限 / 付费 / 地区这类限制只能是 state 'unknown' + reason 'restricted'，交给运行时判定。

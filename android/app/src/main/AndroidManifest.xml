@@ -216,6 +216,15 @@
              后台节流挂住（自动切下一首拿不到歌曲地址的根因）。
              foregroundServiceType="mediaPlayback" 是 Android 14+ 的强制要求。 -->
         <service
+            android:name=".SpotifyFollowAccessService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".FoliaPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback">

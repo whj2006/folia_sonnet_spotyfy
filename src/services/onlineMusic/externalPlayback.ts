@@ -83,6 +83,7 @@ export const externalMediaShim = new MediaShim('external:');
 
 let session: ExternalSession | null = null;
 let attemptCounter = 0;
+const letSoundThroughAttempt = new Map<ReturnType<typeof getOnlineProviderIdForSong>, number>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** Takes a handed-over player back when the window was not replaced (`HANDOVER_RECLAIM_MS`). */
 let reclaimTimer: ReturnType<typeof setTimeout> | null = null;
@@ -579,7 +580,8 @@ export async function beginExternalPlayback(song: SongResult, startSec = 0, queu
         // Overtaken while the player was starting it. A newer song in the same player replaces it
         // there; otherwise the stop sent when it was overtaken may have reached the player before
         // this start did, and the track would sound with nobody following it: it is stopped again.
-        if (!session || !playsInSamePlayer(session.song, song)) {
+        const keptSounding = (letSoundThroughAttempt.get(getOnlineProviderIdForSong(song)) ?? 0) >= attempt;
+        if (!keptSounding && (!session || !playsInSamePlayer(session.song, song))) {
             void omni.pauseExternalPlayback(song).catch(error => {
                 console.warn('[ExternalPlayback] an overtaken start could not be stopped', error);
             });
@@ -780,8 +782,8 @@ export function announceExternalPlayback(): void {
     else emit({ type: 'status' });
 }
 
-/** Leaves the external route and stops its player. The route itself is the caller's to set. */
-export function stopExternalPlayback(reason: string): void {
+/** Releases the current external player. It keeps playing when the caller will follow its session. */
+export function stopExternalPlayback(reason: string, { keepSounding = false } = {}): void {
     const current = session;
     stopTimer();
     stopReclaimTimer();
@@ -789,16 +791,19 @@ export function stopExternalPlayback(reason: string): void {
     session = null;
     externalMediaShim.reset();
     if (!current) return;
+    if (keepSounding) letSoundThroughAttempt.set(getOnlineProviderIdForSong(current.song), current.attempt);
     emit({ type: 'status' });
     console.info('[ExternalPlayback] left the external player', { reason, songKey: current.songKey });
     // Stopped even when handed over: nothing of a window's teardown comes here, only a listener's
     // stop or another song in this window, and a window that was not replaced after all would
     // otherwise leave the player sounding with nobody to stop it.
-    void omni.pauseExternalPlayback(current.song).catch(error => {
-        console.warn('[ExternalPlayback] the player could not be paused as the route is left', error);
-    });
+    if (!keepSounding) {
+        void omni.pauseExternalPlayback(current.song).catch(error => {
+            console.warn('[ExternalPlayback] the player could not be paused as the route is left', error);
+        });
+    }
     // Its own repeat is not left on behind Folia (Soloist is a Connect device other apps may play to).
-    if (appliedRepeatOne === true) {
+    if (!keepSounding && appliedRepeatOne === true) {
         void omni.setExternalPlaybackRepeatOne(current.song, false).catch((error: unknown) => {
             console.warn('[ExternalPlayback] the player single repeat could not be turned off as the route is left', error);
         });
@@ -807,13 +812,12 @@ export function stopExternalPlayback(reason: string): void {
 }
 
 /**
- * Gives the song up because another one is starting: the player stops and the route goes back to
- * the app's own engine. The new song's play then decides its own route.
+ * Gives the song up and resets the route so the next playback source can take ownership.
  */
-export function yieldExternalPlayback(reason: string): void {
+export function yieldExternalPlayback(reason: string, options?: { keepSounding: boolean }): void {
     if (!isExternalRoute()) return;
-    stopExternalPlayback(reason);
-    setPlaybackRoute('web');
+    stopExternalPlayback(reason, options);
+    withoutRouteGuard(() => setPlaybackRoute('web'));
 }
 
 const setExternalPlaybackPlaying = (playing: boolean): boolean => {

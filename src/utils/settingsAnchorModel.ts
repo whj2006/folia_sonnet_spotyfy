@@ -74,6 +74,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     obsBrowserSource: { section: 'integration' },
     lyricApi: { section: 'integration' },
     stageMode: { section: 'integration' },
+    spotifyAndroidMode: { section: 'integration' },
     navidrome: { section: 'integration' },
 
     // pages/StoragePage, and the sync server on pages/IntegrationPage

@@ -67,17 +67,17 @@ export const useAppPlaybackBridges = (model: Input) => {
         analyserRef, animationFrameRef, audioContextRef, audioRef, audioSrc, automix, automixEnabled,
         cachePlayedOutRef, cachedCoverUrl, currentSong, cyclePlayerChromeVisibilityMode,
         displayCoverUrl, displayPlayerState, displaySong, duration, effectiveLoopMode,
-        effectiveLyricTimelineOffsetMs, gainNodeRef, getCoverUrl, getNowPlayingDisplayTime, getPlayerCapDisplayTime,
+        effectiveLyricTimelineOffsetMs, gainNodeRef, getCoverUrl, getNowPlayingDisplayTime, getPassiveStageDisplayTime,
         getSyntheticStageLyricsTime, getTargetPlaybackVolume, handleLike, handleNextTrack, handlePrevTrack,
         handleStageExternalPlayRequest, handleToggleLoopMode, incomingLyricTimelineOffsetMs, isElectronWindow,
         isLocalSongLiked, isLyricsLoading, isNowPlayingControlDisabledRef, isNowPlayingStageActive,
-        isPlayerCapStageActive, localSongs, lyrics, nativeActive, nativeFailedKeysRef, nativeTakesRef,
+        isPassiveStageActive, localSongs, lyrics, nativeActive, nativeFailedKeysRef, nativeTakesRef,
         playQueue,
         navigateBackFromPlayer, navigateToPlayer, nowPlayingLyricPayload, nowPlayingTrack,
         pendingResumeTimeRef, playerChromeVisibilityMode, playSong,
         recoverOnlinePlaybackSource, restoreCachedThemeForSong, setLyricsStable, setPlayerChromeVisibilityModeTo, setPlayerState, shouldAutoPlay,
         shouldRefreshCurrentOnlineAudioSource, skipAfterPlaybackFailure, stageActiveEntryKind, stageLyricsClockRef,
-        stageLyricsSession, stageStatus, starredNavidromeSongIds, syncNowPlayingClock, syncOutputGain,
+        stageLyricsSession, stageSource, stageStatus, starredNavidromeSongIds, syncNowPlayingClock, syncOutputGain,
         syncStageLyricsClock, t, theme, themeSettling
     } = model;
     useExternalPlaybackBridge({ handleNextTrack });
@@ -200,6 +200,7 @@ export const useAppPlaybackBridges = (model: Input) => {
     const playbackRoute = usePlaybackStore(state => state.playbackRoute);
     const companionSong = (playbackRoute === 'external' ? getExternalSong() : null) ?? displaySong;
     const companionPublishesSystemMedia = companionSong !== null && omni.externalPlayerPublishesSystemMediaSession(companionSong);
+    const followsSystemMedia = isPassiveStageActive && stageSource === 'device-media';
     useMediaSessionBridge({
         audioRef,
         // On Android either the native service or the companion owns the system card.
@@ -268,7 +269,7 @@ export const useAppPlaybackBridges = (model: Input) => {
     };
     useCapacitorPlaybackBridge({
         currentSong: displaySong,
-        publishesSystemMedia: !companionPublishesSystemMedia,
+        publishesSystemMedia: !companionPublishesSystemMedia && !followsSystemMedia,
         cachedCoverUrl: displayCoverUrl ?? cachedCoverUrl,
         playerState: displayPlayerState,
         mediaSessionPlayRef,
@@ -468,14 +469,14 @@ export const useAppPlaybackBridges = (model: Input) => {
         animationFrameRef,
         effectiveLoopMode,
         isNowPlayingStageActive,
-        isPlayerCapStageActive,
+        isPassiveStageActive,
         stageActiveEntryKind,
         stageLyricsSession,
         stageLyricsClockRef,
         getSyntheticStageLyricsTime,
         syncStageLyricsClock,
         getNowPlayingDisplayTime,
-        getPlayerCapDisplayTime,
+        getPassiveStageDisplayTime,
         syncNowPlayingClock,
         lyricTimelineOffsetMs: effectiveLyricTimelineOffsetMs,
         incomingLyricTimelineOffsetMs,

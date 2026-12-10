@@ -17,6 +17,7 @@ import { DesktopStageRows, WebStageRows } from './integration/StageModeRows';
 import SyncServerRows from './integration/SyncServerRows';
 import { useSettingsPage } from './settingsPageContext';
 import { LxSourcePanel } from '../../../lxmusic/LxSourcePanel';
+import { SpotifySettingsSection } from '../../../spotify/SpotifySettingsSection';
 
 // src/components/modal/settings/pages/IntegrationPage.tsx
 // The 连接与集成 page: what Folia connects to and what it shows to other programs. Services first
@@ -45,6 +46,7 @@ const IntegrationPage: React.FC = () => {
 
     return (
         <>
+            <SpotifySettingsSection />
             <Group def={SERVICES}>
                 <NavidromeRows />
                 <SyncServerRows />

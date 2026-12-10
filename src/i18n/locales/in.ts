@@ -1019,6 +1019,10 @@ export default {
                 "title": "Atur posisi kartu lagu",
                 "description": "Seret kartu yang sedang diputar ke posisi baru"
             },
+            "settings-android-playback-mode": {
+                "title": "Mode pemutaran Spotify",
+                "description": "Pilih Premium Connect atau ikuti ponsel"
+            },
             "settings-ai-provider": {
                 "title": "Pengaturan penyedia AI",
                 "description": "Pilih penyedia dan model AI"
@@ -2837,6 +2841,22 @@ export default {
         "extraTranslation": "Terjemahan",
         "extraRomanization": "Romanisasi",
         "nothingSelected": "Pilih minimal satu sumber dan satu format"
+    },
+    "spotifyFollow": {
+        "connectRequired": "Mode ikuti perangkat aktif. Putar di Spotify atau beralih ke Premium Connect.",
+        "title": "Pemutaran Spotify",
+        "mode": "Mode pemutaran",
+        "connect": "Connect",
+        "follow": "Ikuti perangkat",
+        "accessHint": "Izinkan Folia membaca sesi media Android, lalu putar sesuatu di Spotify pada ponsel ini.",
+        "openAccess": "Buka akses notifikasi",
+        "waiting": "Menunggu Spotify di ponsel ini.",
+        "nowPlaying": "Mengikuti {{title}}",
+        "openLyrics": "Buka lirik",
+        "import": "Impor LRC",
+        "imported": "Lirik disimpan untuk {{title}}",
+        "importError": "Pilih berkas LRC dengan waktu lirik.",
+        "accessError": "Tidak dapat membuka pengaturan akses notifikasi Android."
     },
     "lyricFile": {
         "button": "Impor / ekspor lirik",

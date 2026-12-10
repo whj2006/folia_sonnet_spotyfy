@@ -176,7 +176,7 @@ export interface LyricRenderOverride {
 export type HomeViewTab = 'playlist' | 'local' | 'albums' | 'navidrome' | 'radio' | 'cloud' | 'explore';
 
 export type PlaybackContext = 'main' | 'stage';
-export type StageSource = 'stage-api' | 'now-playing' | 'playercap';
+export type StageSource = 'stage-api' | 'now-playing' | 'playercap' | 'device-media';
 export type StageLoopMode = 'off' | 'all' | 'one' | 'shuffle';
 export type QueueAddBehavior = 'append' | 'next';
 export type StageActiveEntryKind = 'lyrics' | 'media';

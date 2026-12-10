@@ -95,6 +95,29 @@ describe('external playback route', () => {
         expect(seek).toMatch(/seekExternalPlayback\(time, \{ resume: true \}\)[\s\S]*seekExternalSongIfNotLoaded\(time, playSong\)[\s\S]*audioRef\.current\.currentTime = time/);
     });
 
+    it('can release a device the app will follow without pausing its audio', async () => {
+        await engine.beginExternalPlayback(song, 0);
+        engine.announceExternalPlayback();
+        engine.yieldExternalPlayback('follow the operating system session', { keepSounding: true });
+
+        expect(engine.getExternalSong()).toBeNull();
+        expect(usePlaybackStore.getState().playbackRoute).toBe('web');
+        expect(omniMock.pauseExternalPlayback).not.toHaveBeenCalled();
+    });
+
+    it('does not pause a released player when its pending start finally finishes', async () => {
+        let finishStart!: () => void;
+        omniMock.playSongExternally.mockImplementationOnce(() => new Promise(resolve => { finishStart = resolve; }));
+        const starting = engine.beginExternalPlayback(song, 0);
+        await flush();
+        engine.yieldExternalPlayback('follow the operating system session', { keepSounding: true });
+
+        finishStart();
+        await starting;
+        expect(engine.getExternalSong()).toBeNull();
+        expect(omniMock.pauseExternalPlayback).not.toHaveBeenCalled();
+    });
+
     it('consumes a seek from the previous screen while the next song is still unannounced', async () => {
         await engine.beginExternalPlayback(song, 0);
         expect(engine.seekExternalPlayback(45, { resume: true })).toBe(true);

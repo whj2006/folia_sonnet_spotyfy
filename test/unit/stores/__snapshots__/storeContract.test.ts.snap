@@ -242,6 +242,7 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "sonic_background_tuning",
   "sonnet_tuning",
   "sora_background_tuning",
+  "spotify_android_mode",
   "stage_track_pill_in_obs",
   "stage_track_pill_mode",
   "stage_track_pill_on_home",

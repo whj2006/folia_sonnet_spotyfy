@@ -59,7 +59,7 @@
 | 试听片段 | `source.preview` 表示这是试听，`clipStartMs` 是片段在歌里的起点；播放与媒体缓存按 URL 询问，不把试听存成整首 | `types:129-147`、`omni.ts:1033-1049` |
 | ReplayGain | 平台给就异步落盘（只在这一刻会发生） | `omni.ts:1002-1006` |
 | 扩展层 | Folium 的 omni hook 可以在平台答案之后改 URL / 改歌词；被 hook 换过的 URL 记为未知档位、不算试听 | `omni.ts:995-1024`、`1066-1081` |
-| 可用性 | `getSongAvailability` 只表达平台**声明过**的事实：`unavailable` 只能配 `taken-down`，权限/付费/地区只能是 `unknown + restricted`；运行时失败永不回写 | `types:149-167`、`omni.ts:1093-1095` |
+| 可用性 | `getSongAvailability` 只表达平台**声明过**的事实：`unavailable` 只能配 `taken-down`，权限/付费/地区只能是 `unknown + restricted`；运行时失败永不回写。平台当前的播放模式已确定会阻止播放时，可用 `playbackBlockMessage` 在切换播放上下文前给出提示。 | `types:169-184`、`omni.ts:1482` |
 | 替换 | `getSongReplacement` 找可替代的版本，失败按「取音频失败」描述 | `omni.ts:1097-1102` |
 | 上报 | 只有声明了 `playbackReports` 且 `canReport` 认可这首歌才报；单位是「真正渲染的秒数」，不是进度条位置 | `types:478-499`、`omni.ts:1051-1064` |
 | 平台自留缓存 | 平台可以管自己的音频缓存（Spotify 那类加密文件）：`keepsOwnSongAudio` / `hasProviderKeptSongAudio` / `keepProviderSongAudio`；失败一律当「没有」 | `providerRegistry.ts:83-101` |

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { MotionValue } from 'framer-motion';
 import { applyOnlineAudioSourceMetadata, loadOnlineSongLyrics } from '../../../../services/onlinePlayback';
-import { askPlayedSong, isSongSourceEnabled, isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
+import { askPlayedSong, getSongAvailability, isSongSourceEnabled, isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
 import { getSongResourceCacheKey } from '../../../../services/onlineMusic/resourceKeys';
 import { getPersonalFmSelection, getStationRequestOptions } from '../../../../stores/usePersonalFmModeStore';
 import { omni } from '../../../../services/onlineMusic/omni';
@@ -693,6 +693,11 @@ export function usePlaybackQueueController({
         const song = allowedSong;
         if (!isSongSourceEnabled(song)) {
             setStatusMsg({ type: 'error', text: t('sourceSettings.unavailable') });
+            return;
+        }
+        const playbackBlockMessage = getSongAvailability(song).playbackBlockMessage;
+        if (playbackBlockMessage) {
+            setStatusMsg({ type: 'info', text: playbackBlockMessage });
             return;
         }
         cancelSessionResume();

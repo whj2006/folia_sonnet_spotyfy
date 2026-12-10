@@ -19,6 +19,7 @@ import { librarySuitePickerSurface } from '../surfaces/librarySuitePickerSurface
 import { libraryWallLookCommands } from './libraryWallLookCommands';
 import { openCurrentPagePonder } from '../../../services/ponder/pagePonderTarget';
 import { copyText } from '../../../utils/system/clipboard';
+import { supportsSpotifyFollow } from '../../../services/onlineMusic/spotify/spotifyFollowNative';
 
 // src/components/command-palette/commands/settingsCommands.ts
 // Commands in the `settings` group: settings subviews, app toggles, theme, sync, and desktop-only switches.
@@ -66,6 +67,7 @@ export const settingsCommands: CommandPaletteCommand[] = [
     sleepTimerCommand,
     nowPlayingCardPositionCommand,
     providerSetupCommand,
+    createSettingsAnchorCommand('settings-android-playback-mode', 'Spotify playback mode', 'Choose Premium Connect or follow the phone', ['Spotify', 'Connect', '跟随本机'], 'spotifyAndroidMode', { platform: ['capacitor-android'], isAvailable: supportsSpotifyFollow }),
     createSettingsCommand('settings-options', 'Open Options', 'Open the options center', ['settings', 'options', '设置', '选项'], 'options', null, { executeShortcut: 'o' }),
     createSettingsCommand('settings-appearance', 'Appearance settings', 'Open visual and appearance settings', ['appearance', 'visual settings', '外观', '视觉'], 'options', 'appearance'),
     createSettingsAnchorCommand('settings-ai-provider', 'AI provider settings', 'Choose an AI provider and model', ['model connection', 'api key', '模型设置', '供应商', '密钥', 'deepseek', 'kimi', 'glm', 'qwen', '通义', '智谱'], 'electronSettings', { platform: ['electron'] }),

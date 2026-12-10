@@ -1,5 +1,6 @@
 import { OnlineProviderError } from '../../../types/onlineMusic';
 import type { OnlineFailureDetail, OnlineFailureOperation } from '../../../types/onlineMusic';
+import i18n from '../../../i18n/config';
 
 // src/services/onlineMusic/spotify/spotifyFailure.ts
 // What a Spotify request for a song's audio or a collection's tracks that failed hands to the
@@ -35,6 +36,7 @@ const PLAYBACK_REASONS: Record<string, OnlineFailureDetail> = {
 
 export const describeSpotifyFailure = (_operation: OnlineFailureOperation, error: unknown): OnlineFailureDetail | null => {
     if (!(error instanceof OnlineProviderError) || error.providerId !== 'spotify') return null;
+    if (error.cause === 'follow-mode') return { case: 'refused', message: i18n.t('spotifyFollow.connectRequired') };
     if (typeof error.cause === 'string' && Object.hasOwn(PLAYBACK_REASONS, error.cause)) return PLAYBACK_REASONS[error.cause];
     return Object.hasOwn(NAMED, error.message) ? NAMED[error.message] : null;
 };

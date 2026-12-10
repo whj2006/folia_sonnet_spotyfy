@@ -46,7 +46,7 @@ type UsePlaybackVisualizerBridgeParams = {
     // 随机的那一档和其余情况一样交给上层排队，不在这里判尾。
     effectiveLoopMode: StageLoopMode;
     isNowPlayingStageActive: boolean;
-    isPlayerCapStageActive: boolean;
+    isPassiveStageActive: boolean;
     stageActiveEntryKind: string | null;
     stageLyricsSession: StageLyricsSession | null;
     stageLyricsClockRef: MutableRefObject<{
@@ -58,7 +58,7 @@ type UsePlaybackVisualizerBridgeParams = {
     getSyntheticStageLyricsTime: () => number;
     syncStageLyricsClock: (timeSec: number, endTimeSec: number, nextPlayerState: PlayerState, startTimeSec?: number) => void;
     getNowPlayingDisplayTime: () => number;
-    getPlayerCapDisplayTime: () => number;
+    getPassiveStageDisplayTime: () => number;
     syncNowPlayingClock: (progressSec: number, durationSec: number, paused: boolean) => void;
     lyricTimelineOffsetMs: number;
     /**
@@ -87,14 +87,14 @@ export function usePlaybackVisualizerBridge({
     animationFrameRef,
     effectiveLoopMode,
     isNowPlayingStageActive,
-    isPlayerCapStageActive,
+    isPassiveStageActive,
     stageActiveEntryKind,
     stageLyricsSession,
     stageLyricsClockRef,
     getSyntheticStageLyricsTime,
     syncStageLyricsClock,
     getNowPlayingDisplayTime,
-    getPlayerCapDisplayTime,
+    getPassiveStageDisplayTime,
     syncNowPlayingClock,
     lyricTimelineOffsetMs,
     incomingLyricTimelineOffsetMs = lyricTimelineOffsetMs,
@@ -203,7 +203,7 @@ export function usePlaybackVisualizerBridge({
     // Only the main player's own clock: a stage or PlayerCap clock is written by its own branch below.
     const pausedDeckSyncRef = useRef({ ownsClock: false, lyrics });
     pausedDeckSyncRef.current = {
-        ownsClock: activePlaybackContext === 'main' && !isNowPlayingStageActive && !isPlayerCapStageActive,
+        ownsClock: activePlaybackContext === 'main' && !isNowPlayingStageActive && !isPassiveStageActive,
         lyrics,
     };
     useEffect(() => {
@@ -417,9 +417,9 @@ export function usePlaybackVisualizerBridge({
                     setPlayerState(PlayerState.PAUSED);
                 }
             }
-        } else if (isPlayerCapStageActive) {
+        } else if (isPassiveStageActive) {
             // PlayerCap: clock extrapolated from progress×duration; a passive source, looping/ending is driven by the external player, so no end/loop handling here.
-            const nextTime = getPlayerCapDisplayTime();
+            const nextTime = getPassiveStageDisplayTime();
             currentTime.set(nextTime);
 
             const effectiveLyricTime = nextTime - displayOffsetMsRef.current / 1000;
@@ -496,10 +496,10 @@ export function usePlaybackVisualizerBridge({
         duration,
         effectiveLoopMode,
         getNowPlayingDisplayTime,
-        getPlayerCapDisplayTime,
+        getPassiveStageDisplayTime,
         getSyntheticStageLyricsTime,
         isNowPlayingStageActive,
-        isPlayerCapStageActive,
+        isPassiveStageActive,
         lyrics,
         incomingLyrics,
         playerState,

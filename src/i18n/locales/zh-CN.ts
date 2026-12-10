@@ -1035,6 +1035,10 @@ export default {
                 "title": "调整卡片位置",
                 "description": "拖动正在播放卡片到新的位置"
             },
+            "settings-android-playback-mode": {
+                "title": "Spotify 播放模式",
+                "description": "选择 Premium Connect 或跟随本机播放"
+            },
             "settings-ai-provider": {
                 "title": "AI 供应商设置",
                 "description": "选择 AI 供应商和模型"
@@ -2853,6 +2857,22 @@ export default {
         "extraTranslation": "翻译",
         "extraRomanization": "罗马音",
         "nothingSelected": "至少选一个范围和一种格式"
+    },
+    "spotifyFollow": {
+        "connectRequired": "当前为跟随本机模式。请在 Spotify 启动播放，或切到 Premium Connect。",
+        "title": "Spotify 播放",
+        "mode": "播放模式",
+        "connect": "会员模式",
+        "follow": "跟随本机",
+        "accessHint": "允许 Folia 读取安卓媒体会话，然后在手机的 Spotify 中播放。",
+        "openAccess": "开启通知使用权",
+        "waiting": "等待手机上的 Spotify 播放。",
+        "nowPlaying": "正在跟随 {{title}}",
+        "openLyrics": "打开歌词页",
+        "import": "导入 LRC",
+        "imported": "已保存《{{title}}》的歌词",
+        "importError": "请选择带时间轴的 LRC 歌词文件。",
+        "accessError": "无法打开安卓通知使用权设置。"
     },
     "lyricFile": {
         "button": "导入 / 导出歌词",

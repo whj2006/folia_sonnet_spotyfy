@@ -29,6 +29,10 @@ export interface PlatformNamePlace {
 }
 
 export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
+    'src/components/app/playback/useStagePlaybackController.ts': { n: { spotify: 9 }, kind: 'main', why: 'wires the Android follower into the app stage without owning its implementation' },
+    'src/components/app/stage/StageSessionEmptyState.tsx': { n: { spotify: 4 }, kind: 'text', why: 'localized title and waiting hint for the Android source' },
+    'src/utils/settingsAnchorModel.ts': { n: { spotify: 1 }, kind: 'stored', why: 'deep link to Android playback mode settings' },
+    'src/stores/useSpotifyFollowSettingsStore.ts': { n: { spotify: 8 }, kind: 'stored', why: 'stores the Android mode and shares the current native snapshot' },
     // 存储页「缓存详情」新增的 MV 匹配结果那一行：key 与文案都是这一家的东西。
     'src/components/modal/settings/pages/storage/options.ts': { n: { bilibili: 1 }, kind: 'file', why: 'the storage page lists the platform own MV match cache as one row of its cache details, next to the caches every platform shares' },
     'src/components/modal/settings/useCacheUsagePanel.ts': { n: { bilibili: 2 }, kind: 'file', why: 'the usage panel measures that MV match cache (it lives in localStorage, not IndexedDB) and clears it through the platform store' },
@@ -73,7 +77,7 @@ export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
     'src/components/app/playback/restore/createOnlineRecoveryController.ts': { n: { qq: 1, ytm: 2, spotify: 2 }, kind: 'stored', why: 'the URL schemes of two platforms\' own audio addresses' },
     'src/components/app/playback/start/useLibraryPlaybackController.ts': { n: { netease: 9 }, kind: 'lyric', why: 'a Navidrome song\'s lyric match: the stored lyric source id, and that source\'s platform asked for the matched song' },
     'src/components/command-palette/commands/searchCommands.ts': { n: { netease: 2 }, kind: 'text', why: 'the command that searches the online platforms: its id and its source label (both i18n keys), English title and search words carry the name of the first platform' },
-    'src/components/command-palette/commands/settingsCommands.ts': { n: { netease: 5 }, kind: 'text', why: 'two commands of the listening report: their ids (also i18n keys), English titles and search words name the one platform that takes reports' },
+    'src/components/command-palette/commands/settingsCommands.ts': { n: { netease: 5, spotify: 2 }, kind: 'text', why: 'listening report commands and a deep link to the Android mode selector' },
     // 洛雪自定义音源工作台（#251）：这里的三个名字是用户导入的音源脚本自己声明的 source id，
     // 不是 Folia 内置平台在本项目里的规则。它们跟着导入的脚本走，没法拆进各家平台自己的文件夹。
     'src/components/lxmusic/LxSourcePanel.tsx': { n: { netease: 1, qq: 1, kugou: 1 }, kind: 'stored', why: 'the source ids a 洛雪 script declares, listed in the import panel' },
@@ -85,9 +89,9 @@ export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
     'src/components/modal/LocalSongMetadataMatchDialog.tsx': { n: { netease: 4, qq: 3, kugou: 2 }, kind: 'lyric', why: 'the metadata dialog\'s own list of sources' },
     'src/components/modal/lyric-match/LocalSongLyricMatch.tsx': { n: { netease: 1 }, kind: 'lyric', why: 'raised by the upstream merge 2026-10-17' },
     'src/components/modal/lyric-match/navidromeSongMatch.ts': { n: { netease: 1 }, kind: 'lyric', why: 'raised by the upstream merge 2026-10-17' },
-    'src/components/modal/settings/pages/IntegrationPage.tsx': { n: { netease: 4, lxmusic: 1, bilibili: 1 }, kind: 'stored', why: 'the stored setting neteaseScrobbleEnabled and its i18n keys' },
+    'src/components/modal/settings/pages/IntegrationPage.tsx': { n: { netease: 4, lxmusic: 1, bilibili: 1, spotify: 2 }, kind: 'stored', why: 'the listening report and the Android playback settings section' },
     'src/components/modal/settings/pages/LyricsPage.tsx': { n: { spotify: 1 }, kind: 'lyric', why: 'which of two hand-written descriptions of the lyric sources is shown' },
-    'src/components/modal/settings/pages/integration/options.ts': { n: { netease: 1, lxmusic: 7, bilibili: 2 }, kind: 'stored', why: 'an i18n key' },
+    'src/components/modal/settings/pages/integration/options.ts': { n: { netease: 1, lxmusic: 7, bilibili: 2, spotify: 3 }, kind: 'stored', why: 'i18n keys and the Android settings anchor' },
     'src/components/panelTab/AccountTab.tsx': { n: { bilibili: 14 }, kind: 'doc', why: 'the comments: video platforms name qualities 480P/720P/1080P (and 1080P60/4K for the premium levels), and the quality column header names the platform; 9 -> 13 by passing the follow/fans avatar tap on to the user uploads page (the callback type, the destructure, and the two comments saying what it opens); 13 -> 15 by giving the two premium levels their picture labels, where the comments say what Bilibili calls them' },
     'src/components/app/player-panel/usePlayerPanelModel.ts': { n: { bilibili: 8 }, kind: 'file', why: 'the follow/fans avatar tap builds the artist id for this platform and hands it to the grid collection tray; the id has to be built where the callback is made, since the tray takes an already-formed descriptor (8 lines: the import, the callback body and its comments)' },
     'src/components/panelTab/BilibiliAccountRows.tsx': { n: { bilibili: 14 }, kind: 'doc', why: 'the account rows are the site\'s own (following / followers / signature); the comments say which site' },
@@ -96,7 +100,7 @@ export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
     'src/components/app/search/SearchTabs.tsx': { n: { bilibili: 2 }, kind: 'doc', why: 'the comment saying the video platform has a tab of its own' },
     'src/components/app/search/SearchWorkspace.tsx': { n: { bilibili: 2 }, kind: 'file', why: 'the workspace shows that platform own result list when its source tab is chosen' },
     'src/components/visualizer/useVisualizerRendererModel.ts': { n: { bilibili: 1 }, kind: 'doc', why: 'the comment saying the video platform has no lyrics to feed the renderer' },
-    'src/components/login/window/LoginScreen.tsx': { n: { lxmusic: 4 }, kind: 'file', why: 'the login window explains what each accountless source is; it names them in comments only' },
+    'src/components/login/window/LoginScreen.tsx': { n: { lxmusic: 4, spotify: 8 }, kind: 'file', why: 'explains the accountless source and mounts the Android mode selector under its account tile' },
     'src/stores/useBilibiliAuthStore.ts': { n: { bilibili: 22 }, kind: 'file', why: 'that platform own sign-in state' },
     'src/stores/useBilibiliMvStore.ts': { n: { lxmusic: 1, bilibili: 61 }, kind: 'file', why: 'that platform own MV resolution and cache; 50 -> 56 by the MV picture-quality setting (the stored key, its reader, its type, and the two playurl calls that now pass it); 56 -> 58 by reading and writing the MV media byte cache (mvMediaCache) on the resolve path; 58 -> 61 by the platform-neutral clear/measure entry points the storage page calls, so that page need not name the platform' },
     'src/components/panelTab/MvSourceRow.tsx': { n: { bilibili: 10 }, kind: 'file', why: 'the video-source row: that platform own MV picker for the song on the play page' },
