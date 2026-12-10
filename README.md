@@ -1,6 +1,6 @@
-# Folia Sonnet 安卓版 · Spotify Connect
+# Folia Sonnet 安卓版 · Spotify 双模式
 
-这是 Folia Sonnet 的社区分支，支持在安卓上控制 Spotify Connect。你可以查看全屏歌词、浏览海报墙，也可以播放本地音乐。 [上游项目 Folia-CE](https://github.com/Folia-CE/folia-sonnet)
+这是 Folia Sonnet 的社区分支，支持在安卓上控制 Spotify Connect，也可以跟随同一部手机上的 Spotify 播放来显示歌词。你可以查看全屏歌词、浏览海报墙，也可以播放本地音乐。 [上游项目 Folia-CE](https://github.com/Folia-CE/folia-sonnet)
 
 ## 上游项目
 
@@ -10,15 +10,15 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## 下载 APK
 
-**0.7.30.0** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
+**0.7.30.1** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.0/Folia-Android-Spotify-0.7.30.0-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-v0.7.30.0)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.1/Folia-Android-Spotify-0.7.30.1-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-v0.7.30.1)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.0/Folia-Android-Spotify-0.7.30.0-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-v0.7.30.0/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.1/Folia-Android-Spotify-0.7.30.1-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-v0.7.30.1/LICENSE)
 
 ## 安卓更新
 
-旧版用户请从上面的链接手动覆盖安装一次。之后应用会在启动时检查本仓库的更新，也可以到「设置 → 帮助 → 版本更新」手动检查和下载。下载完成后，点「立即安装」并在 Android 系统安装器里确认。 [本仓库发布页](https://github.com/whj2006/folia_sonnet_spotyfy/releases)
+已安装 0.7.30.0 的用户可在启动应用时检查更新，也可以到「设置 → 帮助 → 版本更新」手动检查和下载。还没有本仓库更新入口的旧版可从上面的链接手动覆盖安装一次。下载完成后，点「立即安装」并在 Android 系统安装器里确认。 [本仓库发布页](https://github.com/whj2006/folia_sonnet_spotyfy/releases)
 
 后续发布时，请使用与当前 APK 相同的签名，递增版本号与安卓版本码，将 ARM64 APK 上传到本仓库的 `android-v<版本号>` 发布。文件名以 `-arm64.apk` 结尾，标签内的版本号与 APK 一致。应用只提示比当前安装版本更新的发布。
 
@@ -26,7 +26,8 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 | 功能 | 使用方式 |
 | --- | --- |
-| Spotify Connect | 在海报墙或歌词页操作播放、暂停、切歌和进度。用 Spotify 播放时，由 Spotify 发布系统媒体卡片。 |
+| Spotify 会员模式 | 使用 Spotify Connect，在海报墙或歌词页操作播放、暂停、切歌和进度，并自动匹配歌词。 |
+| Spotify 跟随本机 | 跟随同一部安卓手机上的 Spotify 曲目和进度。免费账号也能用，支持为当前歌曲导入本地 LRC。 |
 | 普通搜索与音源设置 | 在搜索页选择网易云音乐、QQ 音乐、酷狗、YouTube Music 等已配置的平台。访客搜索和播放权限以各平台为准。在「设置 → 音源」可启用或停用平台，支持免登录匹配的音源可选「只用于匹配」。 |
 | 本地音乐与歌词 | 从设备导入音频，或在本地曲库扫描音乐。可查看全屏歌词和海报墙，播放本地文件时可用本地歌词或在线匹配。 |
 | Folia 歌单 | 收藏在线、本地和 Navidrome 歌曲，整张转存平台歌单并从原歌单更新，支持歌单文件备份。 |
@@ -35,6 +36,10 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## Spotify 配置
 
+可在「选择账户 → Spotify」图标下方切换模式，也可在「设置 → 连接与集成 → Spotify 播放」调整。两处共用一个设置，默认使用会员模式。
+
+### 会员模式 · Spotify Connect
+
 需要 Spotify Premium 账号和可用的 Spotify Connect 设备。
 
 1. 创建一个启用 **Web API** 的应用，将 `http://127.0.0.1:5588/login` 添加为重定向 URI。如果应用处于开发模式，请把要使用的 Spotify 账号加入允许列表。 [Spotify 开发者后台](https://developer.spotify.com/dashboard)
@@ -42,6 +47,14 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 3. 用同一个账号在 Spotify 应用或其他 Spotify Connect 设备上先播放一首歌。回到 Folia 选歌后，可在海报墙或歌词页操作播放。
 
 声音由 Spotify Connect 设备播放。Folia 显示正在播放的曲目并查找同步歌词。从 Spotify 切到已交给它的队列中的下一首时，Folia 会更新歌名和歌词。 [LRCLIB 歌词来源](https://lrclib.net/)
+
+### 跟随本机
+
+1. 在 Folia 选择「跟随本机」，按提示在 Android 系统设置里允许 Folia 访问通知。
+2. 在同一部手机的 Spotify 应用里播放音乐。Spotify 免费账号也可使用。
+3. 回到 Folia，选择「打开歌词页」。Folia 会跟随曲目和播放进度，可用「导入 LRC」为当前歌曲添加自己的时间轴歌词。
+
+本机模式使用手机上的 Spotify 应用播放声音和发布系统媒体卡片。
 
 ## Folia 歌单与模组市场
 
