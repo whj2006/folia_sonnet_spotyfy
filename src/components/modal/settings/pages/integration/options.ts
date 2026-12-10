@@ -1,7 +1,7 @@
 import { option, type SettingsGroupDef } from '../../kit';
 import { isCapacitorAndroid } from '../../../../../platform/runtime';
 import { peekColorOsLyricsSupport } from '../../../../../platform/foliaColorOsLyrics';
-import { supportsSpotifyFollow } from '../../../../../services/onlineMusic/spotify/spotifyFollowNative';
+import { SPOTIFY_OPTIONS } from '../../../../spotify/spotifySettingsOptions';
 
 // src/components/modal/settings/pages/integration/options.ts
 // The groups and options of the 连接与集成 page, declared apart from the page so the files that
@@ -9,7 +9,6 @@ import { supportsSpotifyFollow } from '../../../../../services/onlineMusic/spoti
 // discordRichPresence, scrobbleSettings, obsBrowserSource, lyricApi, stageMode) are rows here.
 
 export const SERVICES: SettingsGroupDef = { id: 'services', titleKey: 'options.settingsHeadingServices' };
-export const SPOTIFY_PLAYBACK: SettingsGroupDef = { id: 'spotifyPlayback', titleKey: 'spotifyFollow.title', available: supportsSpotifyFollow };
 /**
  * 洛雪音源（fork 独有）：导入的脚本负责「取播放地址与歌词」，与那几家平台是同一层的东西 ——
  * 所以它跟 navidrome、同步服务一样留在服务组里，只是每一项都单独成行（以前是一整块自绘面板，
@@ -50,7 +49,7 @@ export const LX_SOURCE: SettingsGroupDef = {
 
 
 export const O = {
-    spotifyAndroidMode: option(SPOTIFY_PLAYBACK, 'spotifyAndroidMode', 'spotifyFollow.mode'),
+    ...SPOTIFY_OPTIONS,
     navidrome: option(SERVICES, 'navidrome', 'navidrome.enable'),
     navidromeUrl: option(SERVICES, 'navidromeServerUrl', 'navidrome.serverUrl'),
     navidromeUsername: option(SERVICES, 'navidromeUsername', 'navidrome.username'),

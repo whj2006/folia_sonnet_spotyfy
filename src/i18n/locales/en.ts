@@ -1019,6 +1019,10 @@ export default {
                 "title": "Reposition song card",
                 "description": "Drag the now playing card to a new position"
             },
+            "settings-spotify-follow-auto-lyrics": {
+                "title": "Spotify automatic lyric matching",
+                "description": "Toggle automatic lyric matching for Spotify"
+            },
             "settings-android-playback-mode": {
                 "title": "Spotify playback mode",
                 "description": "Choose Premium Connect or follow the phone"
@@ -1334,6 +1338,10 @@ export default {
             "navigate-home": {
                 "title": "Go home",
                 "description": "Return to home view"
+            },
+            "navigate-spotify-follow-lyrics": {
+                "title": "Open Spotify lyrics",
+                "description": "Open lyrics for Spotify playing on this phone"
             },
             "navigate-player": {
                 "title": "Go player",
@@ -2843,6 +2851,9 @@ export default {
         "nothingSelected": "Pick at least one source and one format"
     },
     "spotifyFollow": {
+        "quickLyrics": "Spotify lyrics",
+        "autoLyrics": "Automatically match lyrics",
+        "autoLyricsDesc": "While following the phone, Folia uses track details to find synced lyrics from enabled sources and LRCLIB. Imported LRC files take priority. This switch is shared with Lyrics settings.",
         "connectRequired": "Follow device mode is active. Play in Spotify or switch to Premium Connect.",
         "title": "Spotify playback",
         "mode": "Playback mode",

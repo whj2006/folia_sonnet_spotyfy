@@ -1035,6 +1035,10 @@ export default {
                 "title": "调整卡片位置",
                 "description": "拖动正在播放卡片到新的位置"
             },
+            "settings-spotify-follow-auto-lyrics": {
+                "title": "Spotify 自动匹配歌词",
+                "description": "切换 Spotify 自动歌词匹配"
+            },
             "settings-android-playback-mode": {
                 "title": "Spotify 播放模式",
                 "description": "选择 Premium Connect 或跟随本机播放"
@@ -1350,6 +1354,10 @@ export default {
             "navigate-home": {
                 "title": "回到首页",
                 "description": "返回首页视图"
+            },
+            "navigate-spotify-follow-lyrics": {
+                "title": "打开 Spotify 歌词页",
+                "description": "打开同一部手机上正在播放的 Spotify 歌曲的歌词"
             },
             "navigate-player": {
                 "title": "回到播放器",
@@ -2859,6 +2867,9 @@ export default {
         "nothingSelected": "至少选一个范围和一种格式"
     },
     "spotifyFollow": {
+        "quickLyrics": "Spotify 歌词",
+        "autoLyrics": "自动匹配歌词",
+        "autoLyricsDesc": "跟随本机时，Folia 使用歌曲信息从已启用的歌词来源和 LRCLIB 查找同步歌词。手动导入的 LRC 优先显示。此开关与「歌词」设置共用。",
         "connectRequired": "当前为跟随本机模式。请在 Spotify 启动播放，或切到 Premium Connect。",
         "title": "Spotify 播放",
         "mode": "播放模式",

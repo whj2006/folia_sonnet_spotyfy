@@ -234,6 +234,7 @@ export function useStagePlaybackController({
     const passiveTrack = usesDeviceStage ? follow.stageTrack : playerCapState.track;
     const passiveTrackKey = usesDeviceStage ? follow.trackKey : null;
     const passiveLyrics = usesDeviceStage ? follow.lyrics : playerCapState.lyrics;
+    const passiveLyricsLoading = usesDeviceStage && follow.lyricsLoading;
     const passiveSwitching = !usesDeviceStage && Boolean(playerCapState.activePlayer);
     const passiveDurationSec = usesDeviceStage ? follow.durationSec : playerCapState.clock.durationSec;
     const passivePlaying = usesDeviceStage ? follow.playing : playerCapState.playerState === 'playing';
@@ -1515,7 +1516,7 @@ export function useStagePlaybackController({
         setAudioSrc(null);
         setPlayQueue([]);
         setIsFmMode(false);
-        setIsLyricsLoading(false);
+        setIsLyricsLoading(passiveLyricsLoading);
         setLyrics(nextLyrics);
         setDuration(durationSec);
         // Nothing was awaited since the song became current; a track PlayerCap sent without lyrics
@@ -1527,6 +1528,7 @@ export function useStagePlaybackController({
         passiveTrack,
         passiveTrackKey,
         passiveLyrics,
+        passiveLyricsLoading,
         passiveSwitching,
         passiveDurationSec,
         pendingResumeTimeRef,

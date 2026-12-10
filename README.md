@@ -10,15 +10,15 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 ## 下载 APK
 
-**0.7.30.1** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
+**0.7.30.2** 测试版适用于 ARM64 安卓设备，可以覆盖安装在使用相同签名的本分支旧版上。下文的功能与操作说明以该测试包为准。
 
-**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.1/Folia-Android-Spotify-0.7.30.1-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-v0.7.30.1)
+**[下载安卓 ARM64 APK](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.2/Folia-Android-Spotify-0.7.30.2-arm64.apk)** · [发布说明](https://github.com/whj2006/folia_sonnet_spotyfy/releases/tag/android-v0.7.30.2)
 
-[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.1/Folia-Android-Spotify-0.7.30.1-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-v0.7.30.1/LICENSE)
+[APK 对应源码](https://github.com/whj2006/folia_sonnet_spotyfy/releases/download/android-v0.7.30.2/Folia-Android-Spotify-0.7.30.2-source.tar.gz) · [此版本的许可证](https://github.com/whj2006/folia_sonnet_spotyfy/blob/android-v0.7.30.2/LICENSE)
 
 ## 安卓更新
 
-已安装 0.7.30.0 的用户可在启动应用时检查更新，也可以到「设置 → 帮助 → 版本更新」手动检查和下载。还没有本仓库更新入口的旧版可从上面的链接手动覆盖安装一次。下载完成后，点「立即安装」并在 Android 系统安装器里确认。 [本仓库发布页](https://github.com/whj2006/folia_sonnet_spotyfy/releases)
+已安装 0.7.30.0 或 0.7.30.1 的用户可在启动应用时检查更新，也可以到「设置 → 帮助 → 版本更新」手动检查和下载。还没有本仓库更新入口的旧版可从上面的链接手动覆盖安装一次。下载完成后，点「立即安装」并在 Android 系统安装器里确认。 [本仓库发布页](https://github.com/whj2006/folia_sonnet_spotyfy/releases)
 
 后续发布时，请使用与当前 APK 相同的签名，递增版本号与安卓版本码，将 ARM64 APK 上传到本仓库的 `android-v<版本号>` 发布。文件名以 `-arm64.apk` 结尾，标签内的版本号与 APK 一致。应用只提示比当前安装版本更新的发布。
 
@@ -27,7 +27,7 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 | 功能 | 使用方式 |
 | --- | --- |
 | Spotify 会员模式 | 使用 Spotify Connect，在海报墙或歌词页操作播放、暂停、切歌和进度，并自动匹配歌词。 |
-| Spotify 跟随本机 | 跟随同一部安卓手机上的 Spotify 曲目和进度。免费账号也能用，支持为当前歌曲导入本地 LRC。 |
+| Spotify 跟随本机 | 跟随同一部安卓手机上的 Spotify 曲目和进度。免费账号也能用。从首页或海报墙直接打开歌词页，支持自动匹配和导入本地 LRC。 |
 | 普通搜索与音源设置 | 在搜索页选择网易云音乐、QQ 音乐、酷狗、YouTube Music 等已配置的平台。访客搜索和播放权限以各平台为准。在「设置 → 音源」可启用或停用平台，支持免登录匹配的音源可选「只用于匹配」。 |
 | 本地音乐与歌词 | 从设备导入音频，或在本地曲库扫描音乐。可查看全屏歌词和海报墙，播放本地文件时可用本地歌词或在线匹配。 |
 | Folia 歌单 | 收藏在线、本地和 Navidrome 歌曲，整张转存平台歌单并从原歌单更新，支持歌单文件备份。 |
@@ -52,7 +52,9 @@ Folia-CE 的 Sonnet 仓库已停止维护。它推荐新用户使用 [Folia Lite
 
 1. 在 Folia 选择「跟随本机」，按提示在 Android 系统设置里允许 Folia 访问通知。
 2. 在同一部手机的 Spotify 应用里播放音乐。Spotify 免费账号也可使用。
-3. 回到 Folia，选择「打开歌词页」。Folia 会跟随曲目和播放进度，可用「导入 LRC」为当前歌曲添加自己的时间轴歌词。
+3. 回到 Folia，点首页或海报墙左下方的「Spotify 歌词」。Folia 会跟随当前曲目和播放进度，切歌时重新匹配。
+
+「设置 → 连接与集成 → Spotify 播放」里有「自动匹配歌词」和「歌词匹配优先级」，与「歌词」页面共用。自动匹配默认开启，会按歌曲信息查询 Folia 的歌词来源和 LRCLIB。也可在 Spotify 设置里用「导入 LRC」为当前歌曲添加自己的时间轴歌词，导入的歌词会优先显示。
 
 本机模式使用手机上的 Spotify 应用播放声音和发布系统媒体卡片。
 

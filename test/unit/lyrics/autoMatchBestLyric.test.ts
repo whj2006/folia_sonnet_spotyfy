@@ -920,6 +920,17 @@ describe('autoMatchBestLyric', () => {
             expect(spies.lyrics).toHaveBeenCalledTimes(1);
         });
 
+        it('skips an already checked source, even if it is preferred and signed in', async () => {
+            const spies = spySpotify();
+            signIn();
+            const result = await autoMatchBestLyric('Song Title', 'Artist Name', 200000, {
+                preferredSource: 'spotify', excludedSources: ['spotify'],
+            });
+            expect(result).toBeNull();
+            expect(spies.search).not.toHaveBeenCalled();
+            expect(spies.lyrics).not.toHaveBeenCalled();
+        });
+
         it('is not asked once another source has given lines', async () => {
             const spies = spySpotify();
             signIn();

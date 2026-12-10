@@ -1,7 +1,6 @@
 import { OnlineProviderError } from '../../../types/onlineMusic';
 import type { ProviderAvailability, ProviderErrorCode } from '../../../types/onlineMusic';
 import { isAndroidAppShell } from '../../../platform/runtime';
-import { createNativeFetch } from '../../nativeHttpFetch';
 import { isSpotifyNativeAvailable } from './spotifyNative';
 import { runSpotifyInPage } from './spotifyInPageRuntime';
 
@@ -37,13 +36,6 @@ export interface SpotifyWireAudio { url: string; format: string }
 /** The playlist that was made. */
 export interface SpotifyWireMadePlaylist { uri: string }
 export interface SpotifyWireLyrics { timed: boolean; lines: Array<{ startMs: number; words: string }> }
-
-/** Android's timed lyrics come from a public metadata lookup without account credentials. */
-export const requestSpotifyTimedLyrics = async (query: URLSearchParams): Promise<{ syncedLyrics?: string | null; duration?: number } | null> => {
-    const response = await createNativeFetch()(`https://lrclib.net/api/get?${query.toString()}`, { headers: { Accept: 'application/json' } });
-    if (!response.ok) return null;
-    return await response.json() as { syncedLyrics?: string | null; duration?: number } | null;
-};
 
 /**
  * 桌面端靠 Electron 那座桥（背后是 librespot）；安卓上换成公开 Web API 跑在**主 WebView 里**

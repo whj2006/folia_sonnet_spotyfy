@@ -43,6 +43,9 @@ export interface AutoMatchProviderCandidate {
 export interface AutoMatchBestLyricOptions {
     album?: string;
     preferredSource?: LyricProviderSource;
+    /** Sources the caller already checked through a separate lookup. */
+    excludedSources?: readonly LyricProviderSource[];
+    signal?: AbortSignal;
     metadataCandidate?: LocalSongMetadataLyricCandidate;
     exactMatchOnly?: boolean;
     providerCandidate?: AutoMatchProviderCandidate;
@@ -175,6 +178,7 @@ async function matchUnderArtist(
     durationMs: number,
     options: AutoMatchBestLyricOptions
 ): Promise<AutoMatchBestLyricResult> {
+    options.signal?.throwIfAborted();
     const searchQuery = buildLyricSearchQuery(title, artist, options.album);
     const normalizedDurationMs = normalizeLyricMatchDurationMs(durationMs);
     console.log(`[autoMatchBestLyric] Initiating best lyric auto-match for "${searchQuery}" (Duration: ${normalizedDurationMs}ms)`);
@@ -205,17 +209,19 @@ async function matchUnderArtist(
     // A preferred source that is not on offer (Spotify with no account signed in) counts as none
     // chosen; the song's own platform is always on offer, its lyrics being in hand.
     const preferredSource = options.preferredSource
+        && !options.excludedSources?.includes(options.preferredSource)
         && (options.preferredSource === providerCandidate?.providerId || isLyricMatchSourceOffered(options.preferredSource))
         ? options.preferredSource
         : undefined;
-    const searchOrder = options.exactMatchOnly && options.metadataCandidate
+    const searchOrder = (options.exactMatchOnly && options.metadataCandidate
         ? [options.metadataCandidate.source]
-        : buildLyricSourceOrder(preferredSource);
+        : buildLyricSourceOrder(preferredSource)).filter(source => !options.excludedSources?.includes(source));
 
     // A platform source's song for the title and artist: the active song when it is that
     // platform's own, the song picked in the metadata dialog when there is one, else the best of
     // one search, made only while the source is on offer. Found once in a run.
     const getBestCandidate = async (source: LyricProviderSource): Promise<SongResult | null> => {
+        options.signal?.throwIfAborted();
         const found = bestCandidates.get(source);
         if (found !== undefined) return found;
         const candidate = await findBestCandidate(source);
@@ -257,6 +263,7 @@ async function matchUnderArtist(
 
     // The source's lyrics for `song`: those already in hand when it is the active song, else fetched.
     const getProcessed = async (source: LyricProviderSource, song: SongResult): Promise<ProviderLyricsResult | null> => {
+        options.signal?.throwIfAborted();
         const access = getLyricSourceAccess(source);
         if (providerCandidate?.providerId === source && access.songKey(providerCandidate.song) === access.songKey(song)) {
             return providerCandidate.lyricsResult;
@@ -300,6 +307,7 @@ async function matchUnderArtist(
         platform: 'ncm' | 'qq',
         song: any,
     ): Promise<AutoMatchBestLyricMatch | null> => {
+        options.signal?.throwIfAborted();
         console.log(`[autoMatchBestLyric] Probing AMLLDB ${platform}/${song.id} for "${song.name || title}"`);
         // QQ 要依次试 mid 和数字 ID，每次请求各有超时，外层按 ID 个数放宽，否则第一次慢了第二个 ID 就轮不到
         const musicIds = getAmllDbMusicIds(platform, song);
@@ -422,11 +430,13 @@ async function matchUnderArtist(
     // and a step of its own here. Another source that is not a platform has none yet and is
     // passed over.
     const trySource = async (source: LyricProviderSource): Promise<AutoMatchBestLyricResult> => {
+        options.signal?.throwIfAborted();
         try {
             return getLyricSource(source).platform
                 ? await tryPlatformSource(source)
                 : source === 'amll' ? await tryAmllDb() : null;
         } catch (error) {
+            options.signal?.throwIfAborted();
             console.error(`[autoMatchBestLyric] ${source} search/fetch failed:`, error);
             return null;
         }
@@ -489,6 +499,7 @@ export async function autoMatchBestLyric(
     options: AutoMatchBestLyricOptions = {}
 ): Promise<AutoMatchBestLyricResult> {
     const match = await matchUnderArtist(title, artist, durationMs, options);
+    options.signal?.throwIfAborted();
     // The song's own word timing is not final while the source asked first may still list the
     // song under its original name (a title in Latin letters, say).
     const ownWordsAfterAsking = match !== null && !match.isPureMusic

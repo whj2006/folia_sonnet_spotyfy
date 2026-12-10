@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Runtime from '@/platform/runtime';
 import { OnlineProviderError } from '@/types/onlineMusic';
-import { getSpotifyAndroidLyrics } from '@/services/onlineMusic/spotify/spotifyAndroidLyrics';
+import { lookupLrclibLyrics } from '@/services/lyrics/lrclib';
 import { resetSpotifyConnectPlayback, spotifyConnectPlayback } from '@/services/onlineMusic/spotify/spotifyConnectPlayback';
 import { runSpotifyInPage } from '@/services/onlineMusic/spotify/spotifyInPageRuntime';
 import { normalizeSpotifySong } from '@/services/onlineMusic/spotify/spotifyNormalize';
@@ -728,11 +728,40 @@ describe('Spotify on Android', () => {
     });
 
     it('fetches timecoded lyrics without including account credentials', async () => {
-        http.mockResolvedValueOnce(Response.json({ syncedLyrics: '[00:01.00]First line\n[00:02.00]Second line', duration: 181 }));
-        const result = await getSpotifyAndroidLyrics(song);
-        expect(result.lyrics?.lines).toHaveLength(2);
-        expect(http).toHaveBeenCalledExactlyOnceWith('https://lrclib.net/api/get?track_name=A+track&artist_name=An+artist&duration=181', {
-            headers: { Accept: 'application/json' },
+        const fetchLyrics = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+            Response.json({ syncedLyrics: '[00:01.00]First line\n[00:02.00]Second line', duration: 181 }),
+        );
+        try {
+            const result = await lookupLrclibLyrics(song);
+            expect(result.lyrics?.lines).toHaveLength(2);
+            expect(fetchLyrics).toHaveBeenCalledExactlyOnceWith('https://lrclib.net/api/get?track_name=A+track&artist_name=An+artist&duration=181', {
+                headers: { Accept: 'application/json' }, credentials: 'omit', signal: expect.any(AbortSignal),
+            });
+        } finally {
+            fetchLyrics.mockRestore();
+        }
+    });
+
+    it.each(['headers', 'body'])('aborts the public request while waiting for %s when switching tracks', async (phase) => {
+        const fetchLyrics = vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async (_input, init) => {
+            const waitForAbort = () => new Promise<never>((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+            });
+            if (phase === 'headers') return await waitForAbort();
+            const response = Response.json({});
+            vi.spyOn(response, 'json').mockImplementation(waitForAbort);
+            return response;
         });
+        try {
+            const track = new AbortController();
+            const request = lookupLrclibLyrics(song, track.signal);
+            await Promise.resolve();
+            expect(fetchLyrics).toHaveBeenCalledOnce();
+            track.abort();
+            expect(fetchLyrics.mock.calls[0][1]?.signal?.aborted).toBe(true);
+            await expect(request).resolves.toEqual({ lyrics: null, isPureMusic: false });
+        } finally {
+            fetchLyrics.mockRestore();
+        }
     });
 });

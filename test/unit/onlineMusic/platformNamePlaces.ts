@@ -30,7 +30,7 @@ export interface PlatformNamePlace {
 
 export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
     'src/components/app/playback/useStagePlaybackController.ts': { n: { spotify: 9 }, kind: 'main', why: 'wires the Android follower into the app stage without owning its implementation' },
-    'src/components/app/stage/StageSessionEmptyState.tsx': { n: { spotify: 4 }, kind: 'text', why: 'localized title and waiting hint for the Android source' },
+    'src/components/app/stage/StageSessionEmptyState.tsx': { n: { spotify: 2 }, kind: 'text', why: 'mounts the Android shortcut and selects its waiting text' },
     'src/utils/settingsAnchorModel.ts': { n: { spotify: 1 }, kind: 'stored', why: 'deep link to Android playback mode settings' },
     'src/stores/useSpotifyFollowSettingsStore.ts': { n: { spotify: 8 }, kind: 'stored', why: 'stores the Android mode and shares the current native snapshot' },
     // 存储页「缓存详情」新增的 MV 匹配结果那一行：key 与文案都是这一家的东西。
@@ -91,7 +91,7 @@ export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
     'src/components/modal/lyric-match/navidromeSongMatch.ts': { n: { netease: 1 }, kind: 'lyric', why: 'raised by the upstream merge 2026-10-17' },
     'src/components/modal/settings/pages/IntegrationPage.tsx': { n: { netease: 4, lxmusic: 1, bilibili: 1, spotify: 2 }, kind: 'stored', why: 'the listening report and the Android playback settings section' },
     'src/components/modal/settings/pages/LyricsPage.tsx': { n: { spotify: 1 }, kind: 'lyric', why: 'which of two hand-written descriptions of the lyric sources is shown' },
-    'src/components/modal/settings/pages/integration/options.ts': { n: { netease: 1, lxmusic: 7, bilibili: 2, spotify: 3 }, kind: 'stored', why: 'i18n keys and the Android settings anchor' },
+    'src/components/modal/settings/pages/integration/options.ts': { n: { netease: 1, lxmusic: 7, bilibili: 2, spotify: 2 }, kind: 'stored', why: 'registers the Android playback settings rows' },
     'src/components/panelTab/AccountTab.tsx': { n: { bilibili: 14 }, kind: 'doc', why: 'the comments: video platforms name qualities 480P/720P/1080P (and 1080P60/4K for the premium levels), and the quality column header names the platform; 9 -> 13 by passing the follow/fans avatar tap on to the user uploads page (the callback type, the destructure, and the two comments saying what it opens); 13 -> 15 by giving the two premium levels their picture labels, where the comments say what Bilibili calls them' },
     'src/components/app/player-panel/usePlayerPanelModel.ts': { n: { bilibili: 8 }, kind: 'file', why: 'the follow/fans avatar tap builds the artist id for this platform and hands it to the grid collection tray; the id has to be built where the callback is made, since the tray takes an already-formed descriptor (8 lines: the import, the callback body and its comments)' },
     'src/components/panelTab/BilibiliAccountRows.tsx': { n: { bilibili: 14 }, kind: 'doc', why: 'the account rows are the site\'s own (following / followers / signature); the comments say which site' },

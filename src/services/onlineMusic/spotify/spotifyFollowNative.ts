@@ -25,6 +25,6 @@ export const supportsSpotifyFollow = (): boolean => isCapacitorAndroid() && Capa
 export const readSpotifyFollowPlayback = (): Promise<SpotifyFollowSnapshot> => plugin.readPlayback();
 export const openSpotifyFollowAccess = (): Promise<void> => plugin.openAccessSettings();
 
-export const getSpotifyFollowTrackKey = (track: SpotifyFollowTrack): string => JSON.stringify(
+export const getSpotifyFollowTrackKey = (track: Pick<SpotifyFollowTrack, 'mediaId' | 'title' | 'artist' | 'album'>): string => JSON.stringify(
     track.mediaId ? [track.mediaId, track.title, track.artist] : [track.title, track.artist, track.album],
 );

@@ -25,7 +25,7 @@ import { readSpotifyPlaybackMode, spotifyPlaybackMode, spotifyPlaysThroughSolois
 import { checkSpotifyAfterLogin, getSpotifySetup, runSpotifySetupAction } from './spotifySetup';
 import { isSpotifyNativeAvailable } from './spotifyNative';
 import { resetSpotifyConnectPlayback, spotifyConnectPlayback } from './spotifyConnectPlayback';
-import { getSpotifyAndroidLyrics } from './spotifyAndroidLyrics';
+import { lookupLrclibLyrics } from '../../lyrics/lrclib';
 import { supportsSpotifyFollow } from './spotifyFollowNative';
 import { useSpotifyFollowSettingsStore } from '../../../stores/useSpotifyFollowSettingsStore';
 
@@ -188,7 +188,7 @@ export const spotifyProvider: OnlineMusicProvider = {
         // them, answer "none" instead of an error, so that the cross-source lookup still runs for the song.
         async getLyrics(song) {
             const id = requireSpotifySong(song);
-            if (isSpotifyNativeAvailable()) return await getSpotifyAndroidLyrics(song);
+            if (isSpotifyNativeAvailable()) return await lookupLrclibLyrics(song);
             const data = await requestSpotify<SpotifyWireLyrics | null>('lyrics', { id }).catch(() => null);
             const mainText = data?.timed ? data.lines.map(line => `${formatLrcTimestamp(line.startMs)}${line.words.replace(/\s*\n\s*/g, ' ')}`).join('\n') : '';
             const lyrics = mainText ? parseLyricsByFormat('lrc', mainText) : null;

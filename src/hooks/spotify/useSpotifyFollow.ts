@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LyricData } from '../../types';
 import { getSpotifyFollowTrackKey, readSpotifyFollowPlayback, type SpotifyFollowTrack } from '../../services/onlineMusic/spotify/spotifyFollowNative';
-import { readSpotifyFollowLyrics } from '../../services/onlineMusic/spotify/spotifyFollowLyrics';
+import { loadSpotifyFollowLyrics } from '../../services/onlineMusic/spotify/spotifyFollowLyrics';
 import { useSpotifyFollowSettingsStore } from '../../stores/useSpotifyFollowSettingsStore';
+import { useLyricSettingsStore } from '../../stores/useLyricSettingsStore';
 import { getExternalSong, yieldExternalPlayback } from '../../services/onlineMusic/externalPlayback';
 import { resetSpotifyConnectPlayback } from '../../services/onlineMusic/spotify/spotifyConnectPlayback';
+import { LYRIC_SOURCE_FOLLOW_PLAYBACK } from '../../utils/lyrics/sourcePriority';
 
 // Read the Android session when Folia is visible. The stage extrapolates between samples.
 const SAMPLE_DELAY_MS = 750;
@@ -20,11 +22,16 @@ export function detachSpotifyConnectForFollow(): void {
 export function useSpotifyFollow(enabled: boolean) {
     const snapshot = useSpotifyFollowSettingsStore(state => state.snapshot);
     const lyricRevision = useSpotifyFollowSettingsStore(state => state.lyricRevision);
+    const preferredSource = useLyricSettingsStore(state => {
+        if (!state.autoUseBestLyric) return null;
+        return state.preferredAlternativeLyricSource === LYRIC_SOURCE_FOLLOW_PLAYBACK ? 'spotify' : state.preferredAlternativeLyricSource;
+    });
     const track = enabled ? snapshot?.track ?? null : null;
     const trackKey = track ? getSpotifyFollowTrackKey(track) : null;
-    const lastTrack = useRef(track);
-    lastTrack.current = track;
-    const [lyrics, setLyrics] = useState<{ key: string; data: LyricData | null } | null>(null);
+    const { mediaId = '', title = '', artist = '', album = '', durationMs = 0 } = track ?? {};
+    const lyricTrack = useMemo(() => ({ mediaId, title, artist, album, durationMs }), [mediaId, title, artist, album, durationMs]);
+    const loadKey = trackKey && JSON.stringify([trackKey, album, durationMs, lyricRevision, preferredSource]);
+    const [lyrics, setLyrics] = useState<{ key: string; data: LyricData | null; complete: boolean } | null>(null);
     const clock = useRef<{ track: SpotifyFollowTrack; sampledAt: number } | null>(null);
 
     useEffect(() => {
@@ -47,6 +54,7 @@ export function useSpotifyFollow(enabled: boolean) {
                 const previousKey = previousTrack ? getSpotifyFollowTrackKey(previousTrack) : null;
                 if (store.snapshot?.access !== next.access || currentKey !== previousKey
                     || next.track?.playing !== previousTrack?.playing
+                    || next.track?.album !== previousTrack?.album
                     || next.track?.durationMs !== previousTrack?.durationMs) {
                     useSpotifyFollowSettingsStore.setState({ snapshot: next });
                 }
@@ -77,16 +85,24 @@ export function useSpotifyFollow(enabled: boolean) {
     }, [enabled]);
 
     useEffect(() => {
-        const current = lastTrack.current;
-        if (!current || !trackKey) return;
-        let disposed = false;
-        void readSpotifyFollowLyrics(current).then(data => {
-            if (!disposed) setLyrics({ key: trackKey, data });
-        }).catch((error: unknown) => console.warn('[MediaSession] 读取本地歌词失败', error));
-        return () => { disposed = true; };
-    }, [trackKey, lyricRevision]);
+        if (!loadKey) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        void loadSpotifyFollowLyrics(lyricTrack, preferredSource, signal, data => {
+            if (!signal.aborted) setLyrics({ key: loadKey, data, complete: false });
+        }).catch((error: unknown) => {
+            if (!signal.aborted) console.warn('[MediaSession] 读取歌词失败', error);
+        }).finally(() => {
+            if (!signal.aborted) setLyrics(previous => ({
+                key: loadKey,
+                data: previous?.key === loadKey ? previous.data : null,
+                complete: true,
+            }));
+        });
+        return () => controller.abort();
+    }, [loadKey, lyricTrack, preferredSource]);
 
-    const durationSec = (track?.durationMs ?? 0) / 1000;
+    const durationSec = durationMs / 1000;
     const getCurrentTimeSec = useCallback(() => {
         const sample = clock.current;
         if (!sample) return 0;
@@ -95,14 +111,14 @@ export function useSpotifyFollow(enabled: boolean) {
         return (durationMs > 0 ? Math.min(durationMs, position) : position) / 1000;
     }, []);
 
-    const title = track?.title;
-    const artist = track?.artist;
-    const stageTrack = useMemo(() => title ? { title, name: title, artist: artist ?? '', coverUrl: '' } : null, [title, artist]);
+    const stageTrack = useMemo(() => title ? { title, name: title, artist, coverUrl: '' } : null, [title, artist]);
+    const currentLyrics = lyrics?.key === loadKey ? lyrics : null;
     return {
         trackKey,
         stageTrack,
         hasAccess: snapshot?.access === true,
-        lyrics: lyrics?.key === trackKey ? lyrics.data : null,
+        lyrics: currentLyrics?.data ?? null,
+        lyricsLoading: loadKey !== null && !currentLyrics?.complete && !currentLyrics?.data,
         durationSec,
         playing: track?.playing === true,
         getCurrentTimeSec,

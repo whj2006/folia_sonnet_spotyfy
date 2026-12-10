@@ -89,7 +89,7 @@
 
 ## Spotify（`spotify`）
 
-Android 通过用户自己的 Spotify 应用执行 OAuth PKCE，回调使用 `http://127.0.0.1:5588/login`。`spotifyInPageRuntime.ts` 使用公开 Web API，并按 [2026 年开发模式迁移指南](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide) 适配搜索和歌单。`spotifyConnectPlayback.ts` 通过 Player API 控制当前选定设备，需要 Premium。`spotifyAndroidLyrics.ts` 按曲目信息查询 LRCLIB 的同步歌词，复用 Folia 的 LRC 解析器。
+Android 通过用户自己的 Spotify 应用执行 OAuth PKCE，回调使用 `http://127.0.0.1:5588/login`。`spotifyInPageRuntime.ts` 使用公开 Web API，并按 [2026 年开发模式迁移指南](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide) 适配搜索和歌单。`spotifyConnectPlayback.ts` 通过 Player API 控制当前选定设备，需要 Premium。`../lyrics/lrclib.ts` 通过曲目信息查询 LRCLIB 的同步歌词，供 Android 两种 Spotify 模式共用。
 
 ### 桌面端
 

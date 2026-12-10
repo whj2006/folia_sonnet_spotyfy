@@ -1019,6 +1019,10 @@ export default {
                 "title": "Atur posisi kartu lagu",
                 "description": "Seret kartu yang sedang diputar ke posisi baru"
             },
+            "settings-spotify-follow-auto-lyrics": {
+                "title": "Pencocokan lirik Spotify otomatis",
+                "description": "Alihkan pencocokan lirik otomatis untuk Spotify"
+            },
             "settings-android-playback-mode": {
                 "title": "Mode pemutaran Spotify",
                 "description": "Pilih Premium Connect atau ikuti ponsel"
@@ -1334,6 +1338,10 @@ export default {
             "navigate-home": {
                 "title": "Ke beranda",
                 "description": "Kembali ke tampilan beranda"
+            },
+            "navigate-spotify-follow-lyrics": {
+                "title": "Buka lirik Spotify",
+                "description": "Buka lirik untuk Spotify yang sedang diputar di ponsel ini"
             },
             "navigate-player": {
                 "title": "Ke pemutar",
@@ -2843,6 +2851,9 @@ export default {
         "nothingSelected": "Pilih minimal satu sumber dan satu format"
     },
     "spotifyFollow": {
+        "quickLyrics": "Lirik Spotify",
+        "autoLyrics": "Cocokkan lirik otomatis",
+        "autoLyricsDesc": "Saat mengikuti ponsel, Folia memakai informasi lagu untuk mencari lirik tersinkron dari sumber yang aktif dan LRCLIB. File LRC yang diimpor diprioritaskan. Sakelar ini terhubung ke pengaturan Lirik.",
         "connectRequired": "Mode ikuti perangkat aktif. Putar di Spotify atau beralih ke Premium Connect.",
         "title": "Pemutaran Spotify",
         "mode": "Mode pemutaran",

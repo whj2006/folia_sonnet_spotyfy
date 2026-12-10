@@ -1019,6 +1019,10 @@ export default {
                 "title": "Đổi vị trí thẻ bài hát",
                 "description": "Kéo thẻ bài hát đang phát đến vị trí mới"
             },
+            "settings-spotify-follow-auto-lyrics": {
+                "title": "Tự động khớp lời Spotify",
+                "description": "Bật hoặc tắt tự động khớp lời cho Spotify"
+            },
             "settings-android-playback-mode": {
                 "title": "Chế độ phát Spotify",
                 "description": "Chọn Premium Connect hoặc theo dõi điện thoại"
@@ -1334,6 +1338,10 @@ export default {
             "navigate-home": {
                 "title": "Về trang chủ",
                 "description": "Quay lại màn hình trang chủ"
+            },
+            "navigate-spotify-follow-lyrics": {
+                "title": "Mở lời bài hát Spotify",
+                "description": "Mở lời của bài đang phát trên Spotify trên điện thoại này"
             },
             "navigate-player": {
                 "title": "Đến trình phát",
@@ -2843,6 +2851,9 @@ export default {
         "nothingSelected": "Chọn ít nhất một nguồn và một định dạng"
     },
     "spotifyFollow": {
+        "quickLyrics": "Lời bài hát Spotify",
+        "autoLyrics": "Tự động khớp lời bài hát",
+        "autoLyricsDesc": "Khi theo dõi điện thoại, Folia dùng thông tin bài hát để tìm lời đồng bộ từ các nguồn đã bật và LRCLIB. Ưu tiên tệp LRC đã nhập. Công tắc này dùng chung với cài đặt Lời bài hát.",
         "connectRequired": "Đang theo dõi thiết bị. Hãy phát trong Spotify hoặc chuyển sang Premium Connect.",
         "title": "Phát Spotify",
         "mode": "Chế độ phát",

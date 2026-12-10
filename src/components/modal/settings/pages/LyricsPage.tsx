@@ -4,13 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useLyricMatchSources } from '../../../../hooks/useLyricMatchSources';
 import MvLyricSourceSetting from '../MvLyricSourceSetting';
+import { LyricSourcePreferenceSelect } from '../LyricSourcePreferenceSelect';
 import { resyncAllFolders } from '../../../../services/localMusicService';
 import { useLyricSettingsStore } from '../../../../stores/useLyricSettingsStore';
 import { setStatusMessage } from '../../../../stores/useStatusMessageStore';
 import { DEFAULT_LOCAL_LYRIC_FORMAT_ORDER, isSameLocalLyricFormatOrder, type LocalLyricFileFormat } from '../../../../utils/lyrics/localLyricFormatOrder';
-import { getLyricSourcePreferenceLabel } from '../../../../utils/lyrics/lyricSourceLabels';
-import { DEFAULT_PREFERRED_LYRIC_SOURCE, LYRIC_SOURCE_FOLLOW_PLAYBACK, type LyricSourcePreference } from '../../../../utils/lyrics/sourcePriority';
-import { Button, FoldedGroup, Group, OrderList, Reveal, Row, Segmented, Select, Toggle, Value, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
+import { Button, FoldedGroup, Group, OrderList, Reveal, Row, Segmented, Toggle, Value, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import { useSettingsPage } from './settingsPageContext';
 
 // src/components/modal/settings/pages/LyricsPage.tsx
@@ -41,24 +40,18 @@ const LyricsPage: React.FC = () => {
     const { onOpenGlobalLyricOffsetSettings, onOpenLyricFilterSettings } = useSettingsPage().viewProps.playback;
     const lyric = useLyricSettingsStore(useShallow(state => ({
         autoBest: state.autoUseBestLyric,
-        preferredSource: state.preferredAlternativeLyricSource,
         keepProviderWordTiming: state.keepProviderWordTiming,
         localPriority: state.localLyricsPriority,
         formatOrder: state.localLyricFormatOrder,
         globalOffsetMs: state.globalLyricTimelineOffsetMs,
         autoAiSegmentation: state.autoAiLyricSegmentation,
         setAutoBest: state.handleToggleAutoUseBestLyric,
-        setPreferredSource: state.handleSetPreferredAlternativeLyricSource,
         setKeepProviderWordTiming: state.handleToggleKeepProviderWordTiming,
         setLocalPriority: state.handleSetLocalLyricsPriority,
         setFormatOrder: state.handleSetLocalLyricFormatOrder,
         setAutoAiSegmentation: state.handleToggleAutoAiLyricSegmentation,
     })));
     const sources = useLyricMatchSources();
-    // 「跟随播放平台来源」永远在，具体平台只列现在提供得出来的那些。
-    const choices: LyricSourcePreference[] = [LYRIC_SOURCE_FOLLOW_PLAYBACK, ...sources];
-    // A choice that is not on offer now is not in force either: the matcher falls back the same way.
-    const shownSource = choices.includes(lyric.preferredSource) ? lyric.preferredSource : DEFAULT_PREFERRED_LYRIC_SOURCE;
 
     // A new order only applies on the next scan of the local folders, so a change offers one.
     const [needsResync, setNeedsResync] = useState(false);
@@ -92,11 +85,7 @@ const LyricsPage: React.FC = () => {
                     <Toggle checked={lyric.autoBest} onChange={lyric.setAutoBest} />
                 </Row>
                 <Row option={O.matchPriority} note={t('settings.lyricMatchPriorityDesc')}>
-                    <Select
-                        value={shownSource}
-                        options={choices.map(source => ({ value: source, label: getLyricSourcePreferenceLabel(source) }))}
-                        onChange={lyric.setPreferredSource}
-                    />
+                    <LyricSourcePreferenceSelect />
                 </Row>
                 <Row option={O.keepProviderWordTiming} note={t('options.keepProviderWordTimingDesc')}>
                     <Toggle checked={lyric.keepProviderWordTiming} onChange={lyric.setKeepProviderWordTiming} />

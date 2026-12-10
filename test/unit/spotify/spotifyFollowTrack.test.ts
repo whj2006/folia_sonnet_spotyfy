@@ -16,7 +16,8 @@ const track: SpotifyFollowTrack = {
 
 describe('device media identity', () => {
     it('preserves imported lyrics when a later sample supplies the duration', () => {
-        expect(getSpotifyFollowTrackKey({ ...track, durationMs: 190_000, positionKnown: true, positionMs: 20_000 }))
+        const laterSample = { ...track, durationMs: 190_000, positionKnown: true, positionMs: 20_000 };
+        expect(getSpotifyFollowTrackKey(laterSample))
             .toBe(getSpotifyFollowTrackKey(track));
     });
 

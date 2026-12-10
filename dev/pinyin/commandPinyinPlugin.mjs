@@ -141,7 +141,7 @@ const collectLocaleCommandPhrases = (sink) => {
  * 不区分它属于哪条命令——字典按短语查，多收几个无害。
  */
 const collectCommandSynonymPhrases = (sink) => {
-    const files = fs.readdirSync(COMMANDS_DIR)
+    const files = fs.readdirSync(COMMANDS_DIR, { recursive: true })
         .filter(name => name.endsWith('.ts'))
         .map(name => path.join(COMMANDS_DIR, name));
     files.push(COMMAND_FACTORIES_PATH);
@@ -221,7 +221,7 @@ export const renderDictionary = () => {
     return [
         '// 由 dev/pinyin/commandPinyinPlugin.mjs 在构建期生成，不签入仓库，不要手改。',
         '// 来源：src/i18n/locales/zh-CN.ts 的 commandPalette.commands，以及',
-        '//       src/components/command-palette/commands/*.ts 和各模式 entry.tsx 的 command 里手写的中文同义词，',
+        '//       src/components/command-palette/commands/**/*.ts 和各模式 entry.tsx 的 command 里手写的中文同义词，',
         '//       src/library/suites/*/{entry,chromeActions}.ts 里外观动作的中文关键词。',
         '',
         '/** @type {Record<string, { full: string; initials: string }>} */',
