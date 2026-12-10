@@ -5,6 +5,7 @@ import type { LyricData, SongResult } from '@/types';
 // Single-song export reads the song's raw lyric source, not the lyrics the display setter produced.
 
 const loadStateMock = vi.hoisted(() => vi.fn());
+const loadDeviceLyricsMock = vi.hoisted(() => vi.fn());
 const songCacheMock = vi.hoisted(() => vi.fn());
 const segmentationMock = vi.hoisted(() => vi.fn());
 
@@ -12,6 +13,7 @@ vi.mock('@/utils/onlineLyricsState', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@/utils/onlineLyricsState')>()),
     loadOnlineLyricsState: loadStateMock,
 }));
+vi.mock('@/services/lyrics/deviceMediaLyricsState', () => ({ loadDeviceLyrics: loadDeviceLyricsMock }));
 vi.mock('@/services/onlineMusic/resourceCache', () => ({ getSongCacheWithLegacyMigration: songCacheMock }));
 vi.mock('@/services/lyricSegmentation', () => ({ loadSegmentationBySongKey: segmentationMock }));
 vi.mock('@/services/db', () => ({ getLocalSongs: vi.fn(async () => []), saveToCache: vi.fn() }));
@@ -27,6 +29,7 @@ const song = { id: 42, name: 'Song', artists: [{ id: 1, name: 'Artist' }], album
 
 beforeEach(() => {
     loadStateMock.mockReset();
+    loadDeviceLyricsMock.mockReset();
     songCacheMock.mockReset();
     segmentationMock.mockReset().mockResolvedValue(null);
 });
@@ -55,6 +58,20 @@ describe('buildCurrentSongExportEntry', () => {
 
         expect(entry?.source).toBe('imported');
         expect(entry?.lyrics.lines[0].fullText).toBe('imported');
+    });
+
+    it('exports the original lines from a custom file on a followed device track', async () => {
+        loadDeviceLyricsMock.mockResolvedValue({ lyricsSource: 'imported', importedLyrics: lines('original line', 'filtered line') });
+        const entry = await buildCurrentSongExportEntry({
+            song: { ...song, sourceRef: { kind: 'stage', mediaId: 'device-track', deviceMedia: { toggle: true, previous: true, next: true } } },
+            onScreenLyrics: lines('filtered line'),
+            activeLocalLyricsSource: null,
+            localLyricsPriority: 'local',
+        });
+
+        expect(entry?.source).toBe('imported');
+        expect(entry?.lyrics.lines.map(line => line.fullText)).toEqual(['original line', 'filtered line']);
+        expect(loadStateMock).not.toHaveBeenCalled();
     });
 
     it('skips an instrumental placeholder, as the batch export does', async () => {

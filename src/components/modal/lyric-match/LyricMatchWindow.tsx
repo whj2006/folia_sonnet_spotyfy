@@ -16,6 +16,7 @@ import { LyricPreviewPanel } from './LyricPreviewPanel';
 import type { LyricMatchSearch } from './useLyricMatchSearch';
 import { Button, TextField } from '@/components/ui';
 import { LoadingBars } from '../../shared/LoadingBars';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 
 // src/components/modal/lyric-match/LyricMatchWindow.tsx
 // The window for matching lyrics to a song by hand: source tabs, a search box, the results, and
@@ -81,6 +82,7 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
     children,
 }) => {
     const { t } = useTranslation();
+    const isWide = useMediaQuery('(min-width: 768px)');
     const [isSaving, setIsSaving] = useState(false);
     const isMouseDownOnOverlayRef = useRef(false);
     const { songInfo, source, sources, query, results, isSearching, selectedResult } = search;
@@ -119,17 +121,17 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
     return (
         <div
             data-folia-keyboard-window={keepsHotkeys ? undefined : 'true'}
-            className={`fixed inset-0 ${overAllLayers ? 'z-[200]' : 'z-50'} bg-black/60 backdrop-blur-xl flex items-center justify-center p-6`}
+            className={`fixed inset-0 ${overAllLayers ? 'z-[200]' : 'z-50'} bg-black/60 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6`}
             onMouseDown={closesOnBackdropClick ? event => { isMouseDownOnOverlayRef.current = event.target === event.currentTarget; } : undefined}
             onClick={closesOnBackdropClick ? event => { if (event.target === event.currentTarget && isMouseDownOnOverlayRef.current) onClose(); } : undefined}
         >
             <div
                 data-ponder="lyric-match"
-                className={`${bgClass} border rounded-2xl max-w-5xl w-full max-h-[80vh] flex flex-col shadow-2xl backdrop-blur-md`}
+                className={`${bgClass} border rounded-2xl max-w-5xl w-full max-h-[calc(100dvh-24px)] md:max-h-[80vh] flex flex-col shadow-2xl backdrop-blur-md`}
                 onClick={closesOnBackdropClick ? event => event.stopPropagation() : undefined}
             >
                 {/* Header */}
-                <div className={`px-6 py-4 border-b ${borderColor} flex items-center justify-between`}>
+                <div className={`shrink-0 px-4 py-3 md:px-6 md:py-4 border-b ${borderColor} flex items-center justify-between`}>
                     <div className="min-w-0">
                         <h2 className={`text-lg font-bold ${textPrimary}`}>{t('localMusic.matchLyrics')}{titleNote ? ` ${titleNote}` : ''}</h2>
                         {songLine !== undefined && <p className={`mt-1 truncate text-xs ${textSecondary}`}>{songLine}</p>}
@@ -151,12 +153,12 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                 </div>
 
                 {/* Body: Two-panel layout */}
-                <div className="flex-1 flex min-h-0 overflow-hidden">
+                <div className="flex-1 flex min-h-0 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
                     {/* LEFT PANEL: Search + Results (wider) */}
-                    <div className={`w-[62%] flex flex-col border-r ${borderColor}`}>
+                    <div className={`w-full shrink-0 flex flex-col md:w-[62%] md:min-h-0 md:border-r ${borderColor}`}>
                         {/* Search Bar */}
-                        <div className="p-4">
-                            <div className={`flex border-b ${borderColor} pb-2 mb-3.5 gap-4`}>
+                        <div className="p-3 md:p-4">
+                            <div className={`flex overflow-x-auto border-b ${borderColor} pb-2 mb-3.5 gap-3 md:gap-4`}>
                                 {sources.map(id => {
                                     const activeTabClass = source === id
                                         ? isDaylight
@@ -167,7 +169,7 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                                         <Button
                                             key={id}
                                             onClick={() => search.setSource(id)}
-                                            className={`pb-2 border-b-2 text-sm transition-all px-1 cursor-pointer ${activeTabClass}`}
+                                            className={`shrink-0 whitespace-nowrap pb-2 border-b-2 text-sm transition-all px-1 cursor-pointer ${activeTabClass}`}
                                         >
                                             {getLyricMatchSourceLabel(id)}
                                         </Button>
@@ -181,21 +183,21 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                                 }}
                                 className="flex gap-3"
                             >
-                                <div className={`flex-1 flex items-center gap-3 rounded-2xl border px-4 py-3 ${inputBg}`}>
+                                <div className={`min-w-0 flex-1 flex items-center gap-2 rounded-2xl border px-3 py-2 md:gap-3 md:px-4 md:py-3 ${inputBg}`}>
                                     <Search size={18} className={`opacity-40 ${textSecondary}`} />
                                     <TextField
                                         type="text"
                                         value={query}
                                         onChange={(e) => search.setQuery(e.target.value)}
                                         placeholder={t('localMusic.searchForSong')}
-                                        className={`flex-1 bg-transparent outline-none text-sm ${textPrimary}`}
-                                        autoFocus
+                                        className={`min-w-0 flex-1 bg-transparent outline-none text-sm ${textPrimary}`}
+                                        autoFocus={isWide}
                                     />
                                 </div>
                                 <Button
                                     type="submit"
                                     disabled={isSearching}
-                                    className={`px-4 rounded-2xl text-sm font-medium transition-colors ${searchBtnBg}`}
+                                    className={`shrink-0 px-3 md:px-4 rounded-2xl text-sm font-medium transition-colors ${searchBtnBg}`}
                                 >
                                     {isSearching ? <LoadingBars size={24} /> : t('localMusic.search')}
                                 </Button>
@@ -203,7 +205,7 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                         </div>
 
                         {/* Results List */}
-                        <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4">
+                        <div className="max-h-[34dvh] flex-1 overflow-y-auto custom-scrollbar px-3 pb-3 md:max-h-none md:px-4 md:pb-4">
                             {isSearching ? (
                                 <div className="flex justify-center items-center h-40">
                                     <LoadingBars className="opacity-50" size={36} />
@@ -267,11 +269,11 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                     </div>
 
                     {/* RIGHT PANEL: Centered-style preview with lower-half LyricPreviewPanel */}
-                    <div className={`w-[38%] flex flex-col items-center justify-between px-6 py-6 border-l ${borderColor} min-h-0 overflow-hidden`}>
+                    <div className={`w-full shrink-0 flex flex-col items-center justify-between border-t px-3 py-3 md:w-[38%] md:border-l md:border-t-0 md:px-6 md:py-6 ${borderColor} min-h-0 overflow-hidden`}>
                         {/* Upper section: Cover, the kind's controls and Info centered (Scrollable when height is constrained) */}
                         <div className="flex flex-col items-center justify-start w-full flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1">
                             {/* Cover Image */}
-                            <div className="w-32 h-32 min-h-[64px] rounded-2xl overflow-hidden bg-zinc-800 shadow-md flex-shrink transition-all duration-300">
+                            <div className="hidden md:block w-32 h-32 min-h-[64px] rounded-2xl overflow-hidden bg-zinc-800 shadow-md flex-shrink transition-all duration-300">
                                 {preview.coverUrl ? (
                                     <img
                                         src={getSizedCoverUrl(preview.coverUrl, 512)}
@@ -288,7 +290,7 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                             {controls}
 
                             {/* Song Info (Centered) */}
-                            <div className="w-full space-y-1.5 mt-4 text-center flex-shrink-0">
+                            <div className="w-full space-y-1 mt-1 text-center flex-shrink-0 md:mt-4 md:space-y-1.5">
                                 <h3 className={`text-base font-bold line-clamp-2 leading-snug px-2 ${textPrimary}`}>
                                     {preview.title}
                                 </h3>
@@ -311,7 +313,7 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                         </div>
 
                         {/* Lyric Preview Panel */}
-                        <div className="w-full h-28 flex-shrink-0 mt-4 flex flex-col">
+                        <div className="w-full h-20 flex-shrink-0 mt-2 flex flex-col md:h-28 md:mt-4">
                             <LyricPreviewPanel
                                 selectedResult={selectedResult}
                                 source={source}
@@ -322,7 +324,7 @@ export const LyricMatchWindow: React.FC<LyricMatchWindowProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className={`px-6 py-4 border-t ${borderColor} flex flex-wrap justify-end gap-3`}>
+                <div className={`shrink-0 px-4 py-3 md:px-6 md:py-4 border-t ${borderColor} flex flex-wrap justify-end gap-3`}>
                     {(noMatch || footerActions) && (
                         <div className="mr-auto flex flex-wrap gap-3">
                             {noMatch && (

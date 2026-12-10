@@ -9,7 +9,7 @@ import { isPureMusicLyricText } from './lyrics/pureMusic';
 
 const ONLINE_LYRICS_STATE_SUFFIX = '_state';
 
-const migrateOnlineLyricsState = (value: OnlineLyricsState): MigrationResult<OnlineLyricsState> => {
+export const migrateOnlineLyricsState = (value: OnlineLyricsState): MigrationResult<OnlineLyricsState> => {
     const importedMigration = migrateLyrics(value.importedLyrics);
     const overrideMigration = migrateLyrics(value.onlineOverrideLyrics);
 

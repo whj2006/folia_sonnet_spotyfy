@@ -133,6 +133,7 @@ interface FloatingPlayerControlsProps {
     isScrollHidden?: boolean;
     hideControlBar?: boolean;
     controlsDisabled?: boolean;
+    seekDisabled?: boolean;
     trackNavigation?: TrackNavigation | null;
     /** 右侧两个可自定义槽位的动作 id。 */
     slotPrimary: PlayerControlSlotActionId;
@@ -185,6 +186,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     isScrollHidden = false,
     hideControlBar = false,
     controlsDisabled = false,
+    seekDisabled = false,
     trackNavigation = null,
     slotPrimary,
     slotSecondary,
@@ -827,6 +829,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                                     trackColor={trackColor}
                                     isDaylight={isDaylight}
                                     controlsDisabled={controlsDisabled || isPositioning}
+                                    seekDisabled={seekDisabled}
                                     trackNavigation={trackNavigation}
                                     slotPrimary={slotPrimary}
                                     slotSecondary={slotSecondary}
@@ -851,6 +854,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                                     trackColor={trackColor}
                                     isDaylight={isDaylight}
                                     controlsDisabled={controlsDisabled || isPositioning}
+                                    seekDisabled={seekDisabled}
                                     trackNavigation={trackNavigation}
                                     slotPrimary={slotPrimary}
                                     slotSecondary={slotSecondary}
@@ -866,7 +870,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                                     primaryColor={primaryColor}
                                     secondaryColor={secondaryColor}
                                     trackColor={trackColor}
-                                    controlsDisabled={controlsDisabled}
+                                    controlsDisabled={controlsDisabled || seekDisabled}
                                 />
                             )}
                         </motion.div>
@@ -928,7 +932,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                 accentColor="var(--text-accent)"
                 theme={theme}
                 isDaylight={isDaylight}
-                disabled={controlsDisabled}
+                disabled={controlsDisabled || seekDisabled}
             />
         </>
     );
@@ -953,6 +957,7 @@ interface ExpandedViewProps {
     trackColor?: string;
     isDaylight?: boolean;
     controlsDisabled?: boolean;
+    seekDisabled?: boolean;
     trackNavigation?: TrackNavigation | null;
     slotPrimary: PlayerControlSlotActionId;
     slotSecondary: PlayerControlSlotActionId;
@@ -976,6 +981,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     trackColor,
     isDaylight,
     controlsDisabled = false,
+    seekDisabled = false,
     trackNavigation = null,
     slotPrimary,
     slotSecondary,
@@ -992,7 +998,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
             primaryColor={primaryColor}
             secondaryColor={secondaryColor}
             trackColor={trackColor}
-            disabled={controlsDisabled}
+            disabled={controlsDisabled || seekDisabled}
         />
     );
 

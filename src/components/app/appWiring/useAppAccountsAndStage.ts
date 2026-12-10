@@ -103,6 +103,7 @@ export const useAppAccountsAndStage = (model: Input) => {
         nowPlayingDebugInfo,
         isNowPlayingStageActive,
         isPassiveStageActive,
+        controlDeviceMedia,
         getPassiveStageDisplayTime,
         playerCapConnectionStatus,
         playerCapPlayers,
@@ -136,7 +137,7 @@ export const useAppAccountsAndStage = (model: Input) => {
     return {
         ...model,
         accountController, activeProvider, activeProviderId, clearPersistedStagePlaybackCache,
-        clearStagePlaybackSession, cloudPlaylist, getNowPlayingDisplayTime, getPassiveStageDisplayTime,
+        clearStagePlaybackSession, cloudPlaylist, controlDeviceMedia, getNowPlayingDisplayTime, getPassiveStageDisplayTime,
         getSyntheticStageLyricsTime, handleActiveProviderSyncData, interruptStagePlaybackForMainTransition,
         isNowPlayingStageActive, isPassiveStageActive, isProviderSyncing, isSearchOpen, leaveStagePlayback,
         loadMoreSearchResults, loadStageSessionIntoPlayback, mainPlaybackSnapshotRef, nowPlayingConnectionStatus,

@@ -65,7 +65,7 @@ type Input =
 export const useAppPlaybackBridges = (model: Input) => {
     const {
         analyserRef, animationFrameRef, audioContextRef, audioRef, audioSrc, automix, automixEnabled,
-        cachePlayedOutRef, cachedCoverUrl, currentSong, cyclePlayerChromeVisibilityMode,
+        cachePlayedOutRef, cachedCoverUrl, controlDeviceMedia, currentSong, cyclePlayerChromeVisibilityMode,
         displayCoverUrl, displayPlayerState, displaySong, duration, effectiveLoopMode,
         effectiveLyricTimelineOffsetMs, gainNodeRef, getCoverUrl, getNowPlayingDisplayTime, getPassiveStageDisplayTime,
         getSyntheticStageLyricsTime, getTargetPlaybackVolume, handleLike, handleNextTrack, handlePrevTrack,
@@ -542,6 +542,7 @@ export const useAppPlaybackBridges = (model: Input) => {
         handleContainerClick,
         handleFmTrash,
     } = usePlaybackInteractionBridge({
+        controlDeviceMedia,
         stageActiveEntryKind,
         isNowPlayingStageActive,
         audioRef,

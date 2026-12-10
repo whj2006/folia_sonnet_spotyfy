@@ -47,6 +47,7 @@ type CompactCapsuleContentProps = {
     trackColor: string;
     isDaylight: boolean;
     controlsDisabled: boolean;
+    seekDisabled: boolean;
     trackNavigation: TrackNavigation | null;
     slotPrimary: PlayerControlSlotActionId;
     slotSecondary: PlayerControlSlotActionId;
@@ -77,6 +78,7 @@ const CompactCapsuleContent: React.FC<CompactCapsuleContentProps> = ({
     trackColor,
     isDaylight,
     controlsDisabled,
+    seekDisabled,
     trackNavigation,
     slotPrimary,
     slotSecondary,
@@ -117,7 +119,7 @@ const CompactCapsuleContent: React.FC<CompactCapsuleContentProps> = ({
             primaryColor={primaryColor}
             secondaryColor={secondaryColor}
             trackColor={trackColor}
-            disabled={controlsDisabled}
+            disabled={controlsDisabled || seekDisabled}
             collapsed={collapsed}
             variant={variant === 'line' ? 'line' : 'default'}
         />

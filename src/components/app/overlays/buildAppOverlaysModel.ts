@@ -10,7 +10,7 @@ import type NowPlayingToast from './NowPlayingToast';
 import { PlayerState } from '../../../types';
 import type { SongResult, UnifiedSong, LyricData } from '../../../types';
 import { resolvePlaybackNeighbors } from '../../../utils/playbackNeighbors';
-import { getPlaybackSongKey } from '../../../utils/appPlaybackGuards';
+import { getDeviceMediaActions, getPlaybackSongKey } from '../../../utils/appPlaybackGuards';
 import { getSongAlbumLabel, getSongArtistLabel } from '../../../services/onlineMusic/songMetadata';
 import { setPlayerState } from '../../../stores/usePlaybackStore';
 import { usePlaybackEntryViewStore } from '../../../stores/usePlaybackEntryViewStore';
@@ -311,8 +311,9 @@ export const buildAppOverlaysModel = ({
                 loopMode: effectiveLoopMode,
                 currentView,
                 audioSrc,
-                canTogglePlay: canToggleCurrentPlayback,
+                canTogglePlay: getDeviceMediaActions(currentSong)?.toggle ?? canToggleCurrentPlayback,
                 controlsDisabled: isNowPlayingControlDisabled,
+                seekDisabled: Boolean(getDeviceMediaActions(currentSong)),
                 lyrics,
                 // 展开的紧凑胶囊拿它画封面和封面旁边的字（歌手 / 专辑，预告时是下一首）。
                 // 和上面那个 toast 是同一份数据、同一个「能不能在这一页出现」的判断；
@@ -332,7 +333,7 @@ export const buildAppOverlaysModel = ({
                 // 播放页胶囊上的定位按钮：回到歌曲墙上正在放的那一首。
                 onFocusLatticeCurrentSong: locatePlayingSongOnWall,
                 onSeek: (time) => {
-                    if (isNowPlayingControlDisabled) {
+                    if (isNowPlayingControlDisabled || getDeviceMediaActions(currentSong)) {
                         return;
                     }
 
@@ -383,8 +384,8 @@ export const buildAppOverlaysModel = ({
                         currentTrackKey: getPlaybackSongKey(currentSong),
                         onPrev: handlePrevTrack,
                         onNext: handleNextTrack,
-                        canPrev: neighbors.prev.canGo && !isNowPlayingControlDisabled,
-                        canNext: neighbors.next.canGo && !isNowPlayingControlDisabled,
+                        canPrev: (getDeviceMediaActions(currentSong)?.previous ?? neighbors.prev.canGo) && !isNowPlayingControlDisabled,
+                        canNext: (getDeviceMediaActions(currentSong)?.next ?? neighbors.next.canGo) && !isNowPlayingControlDisabled,
                         prevTitle: neighbors.prev.title,
                         nextTitle: neighbors.next.title,
                         prevLabel: prevTrackLabel,

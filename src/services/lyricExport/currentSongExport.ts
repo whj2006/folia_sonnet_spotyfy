@@ -2,6 +2,7 @@ import type { ActiveLocalLyricsSource, LocalLyricsPriority, LyricData, SongResul
 import {
     getPlaybackSongKey,
     getPlaybackSourceRef,
+    isDeviceMediaPlaybackSong,
     isLocalPlaybackSong,
     isNavidromePlaybackSong,
 } from '../../utils/appPlaybackGuards';
@@ -10,8 +11,11 @@ import { migrateLyricDataRenderHints } from '../../utils/lyrics/renderHints';
 import type { FoliaLyricDocumentSource } from '../../utils/lyrics/foliaLyricDocument';
 import { judgeLyricsForExport } from '../../utils/lyrics/exportableLyrics';
 import { isPureMusicLyricText } from '../../utils/lyrics/pureMusic';
+import { lyricsBeforeRules } from '../../utils/lyrics/lyricLineRules';
 import { loadOnlineLyricsState, resolveOnlineLyrics, resolveOnlineLyricsPureMusic } from '../../utils/onlineLyricsState';
 import { getLocalSongs } from '../db';
+import { untransformedLyrics } from '../hostExtensionHooks';
+import { loadDeviceLyrics } from '../lyrics/deviceMediaLyricsState';
 import { getSongCacheWithLegacyMigration } from '../onlineMusic/resourceCache';
 import { applyUserAdjustments } from './applyUserAdjustments';
 import { getLocalLyricExportPath, isMatchedPureMusic } from './collectLocalLyrics';
@@ -43,10 +47,11 @@ export type CurrentSongExportContext = {
 type RawLyrics = { lyrics: LyricData; source: FoliaLyricDocumentSource; isPureMusic: (lyricText: string) => boolean };
 
 const readOnlineLyrics = async (song: SongResult): Promise<RawLyrics | null> => {
-    const [state, cached] = await Promise.all([
-        loadOnlineLyricsState(song),
+    const [stored, cached] = await Promise.all([
+        isDeviceMediaPlaybackSong(song) ? loadDeviceLyrics(song) : loadOnlineLyricsState(song),
         getSongCacheWithLegacyMigration<LyricData>('lyric', song, migrateLyricDataRenderHints),
     ]);
+    const state = stored ?? (isDeviceMediaPlaybackSong(song) ? song.onlineLyricsState : null);
     const lyrics = resolveOnlineLyrics(state, cached);
     if (!lyrics) return null;
     return {
@@ -99,9 +104,11 @@ export const buildCurrentSongExportEntry = async ({
 }: CurrentSongExportContext): Promise<ExportableLyric | null> => {
     const sourceRef = getPlaybackSourceRef(song);
     const local = sourceRef.kind === 'local' ? await readLocalLyrics(song, localLyricsPriority) : null;
-    const raw = sourceRef.kind === 'online' ? await readOnlineLyrics(song) : local?.raw ?? null;
-    const picked: RawLyrics | null = raw ?? (onScreenLyrics
-        ? { lyrics: onScreenLyrics, source: fallbackSource(song, activeLocalLyricsSource), isPureMusic: isPureMusicLyricText }
+    const isDeviceMedia = isDeviceMediaPlaybackSong(song);
+    const raw = sourceRef.kind === 'online' || isDeviceMedia ? await readOnlineLyrics(song) : local?.raw ?? null;
+    const fallback = isDeviceMedia ? lyricsBeforeRules(untransformedLyrics(onScreenLyrics)) : onScreenLyrics;
+    const picked: RawLyrics | null = raw ?? (fallback
+        ? { lyrics: fallback, source: fallbackSource(song, activeLocalLyricsSource), isPureMusic: isPureMusicLyricText }
         : null);
     // Same verdict the batch collectors reach, so one song never exports alone but not in a batch.
     if (!picked || judgeLyricsForExport(picked.lyrics, picked.isPureMusic) !== 'export') return null;

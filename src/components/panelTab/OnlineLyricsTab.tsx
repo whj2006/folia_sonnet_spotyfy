@@ -17,9 +17,10 @@ interface OnlineLyricsTabProps {
     onClearOnlineLyricsState: () => void;
     lyricTimelineOffsetMs: number;
     onLyricTimelineOffsetChange: (offsetMs: number) => void;
-    replayGainMode: ReplayGainMode;
-    onChangeReplayGainMode: (mode: ReplayGainMode) => void;
+    replayGainMode?: ReplayGainMode;
+    onChangeReplayGainMode?: (mode: ReplayGainMode) => void;
     isDaylight: boolean;
+    onOpenGlobalLyricOffset?: () => void;
 }
 
 const OnlineLyricsTab: React.FC<OnlineLyricsTabProps> = ({
@@ -34,6 +35,7 @@ const OnlineLyricsTab: React.FC<OnlineLyricsTabProps> = ({
     replayGainMode,
     onChangeReplayGainMode,
     isDaylight,
+    onOpenGlobalLyricOffset,
 }) => {
     const { t } = useTranslation();
 
@@ -43,8 +45,8 @@ const OnlineLyricsTab: React.FC<OnlineLyricsTabProps> = ({
 
     const onlineSourceLabel = useMemo(() => {
         const providerId = song.sourceRef?.kind === 'online' ? song.sourceRef.providerId : undefined;
-        return getOnlineLyricSourceLabel(song, onlineLyricsState, providerId ? omni.getProviderLabel(providerId) : '');
-    }, [onlineLyricsState, song]);
+        return getOnlineLyricSourceLabel(song, onlineLyricsState, providerId ? omni.getProviderLabel(providerId) : t('localMusic.statusOnline'));
+    }, [onlineLyricsState, song, t]);
 
     const availableSources = useMemo(
         () => (hasImportedLyrics
@@ -59,7 +61,7 @@ const OnlineLyricsTab: React.FC<OnlineLyricsTabProps> = ({
     return (
         <SourceTab
             key={song.id}
-            rawSong={song}
+            rawSong={onChangeReplayGainMode ? song : undefined}
             lyricSources={availableSources}
             activeLyricSource={activeSource}
             onChangeLyricSource={onChangeLyricsSource}
@@ -72,6 +74,7 @@ const OnlineLyricsTab: React.FC<OnlineLyricsTabProps> = ({
             lyricTimelineOffsetMs={lyricTimelineOffsetMs}
             onLyricTimelineOffsetChange={onLyricTimelineOffsetChange}
             isDaylight={isDaylight}
+            onOpenGlobalLyricOffset={onOpenGlobalLyricOffset}
         />
     );
 };

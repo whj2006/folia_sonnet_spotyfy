@@ -9,6 +9,8 @@ import { stationModeCommand } from './stationModeCommand';
 import { recommendationPreferencesCommand } from './recommendationPreferencesCommand';
 import type { CommandPaletteCommand, CommandPaletteContext } from '../types';
 import { createToggleCommand, createReplayGainCommand, createSoundPresetCommand, defineCommand } from '../commandFactories';
+import type { DeviceMediaAction } from '../../../types/onlineMusic';
+import { getDeviceMediaActions, isDeviceMediaPlaybackSong } from '../../../utils/appPlaybackGuards';
 import { canShuffleQueue } from '../../../utils/playbackNeighbors';
 import { undoFoliumQueueReplace, useFoliumQueueUndoStore } from '../../../mods/runtime/queue/queueReplaceUndo';
 
@@ -27,6 +29,9 @@ const stepVolumeUnlessFixed = (context: CommandPaletteContext, delta: number) =>
     }
     context.playback.stepVolume(delta);
 };
+
+const supportsDeviceMediaCommand = (action: DeviceMediaAction) => (context?: CommandPaletteContext) =>
+    getDeviceMediaActions(context?.shared.currentSong)?.[action] ?? true;
 
 export const playbackCommands: CommandPaletteCommand[] = [
     executeModeCommand,
@@ -91,7 +96,9 @@ export const playbackCommands: CommandPaletteCommand[] = [
         description: 'Start playback when paused',
         keywords: ['播放'],
         icon: Play,
+        isAvailable: context => !isDeviceMediaPlaybackSong(context?.shared.currentSong),
         execute: (_input, context) => {
+            if (isDeviceMediaPlaybackSong(context.shared.currentSong)) return false;
             if (context.shared.playerState !== PlayerState.PLAYING) {
                 context.playback.togglePlay();
             }
@@ -105,7 +112,9 @@ export const playbackCommands: CommandPaletteCommand[] = [
         description: 'Pause current playback',
         keywords: ['暂停'],
         icon: Pause,
+        isAvailable: context => !isDeviceMediaPlaybackSong(context?.shared.currentSong),
         execute: (_input, context) => {
+            if (isDeviceMediaPlaybackSong(context.shared.currentSong)) return false;
             if (context.shared.playerState === PlayerState.PLAYING) {
                 context.playback.togglePlay();
             }
@@ -119,10 +128,10 @@ export const playbackCommands: CommandPaletteCommand[] = [
         'Pause when playing, play when paused',
         ['play pause', 'toggle playback', 'resume', '播放暂停', '暂停播放', '继续播放'],
         context => context.playback.togglePlay(),
-        { icon: Play },
+        { icon: Play, isAvailable: supportsDeviceMediaCommand('toggle') },
     ),
-    createToggleCommand('playback-next', 'playback', 'Next track', 'Play the next track', ['next', '下一首'], context => context.playback.next(), { icon: SkipForward, executeShortcut: 'n' }),
-    createToggleCommand('playback-prev', 'playback', 'Previous track', 'Play the previous track', ['prev', 'previous', '上一首'], context => context.playback.prev(), { icon: SkipBack, executeShortcut: 'b' }),
+    createToggleCommand('playback-next', 'playback', 'Next track', 'Play the next track', ['next', '下一首'], context => context.playback.next(), { icon: SkipForward, executeShortcut: 'n', isAvailable: supportsDeviceMediaCommand('next') }),
+    createToggleCommand('playback-prev', 'playback', 'Previous track', 'Play the previous track', ['prev', 'previous', '上一首'], context => context.playback.prev(), { icon: SkipBack, executeShortcut: 'b', isAvailable: supportsDeviceMediaCommand('previous') }),
     createToggleCommand('playback-loop', 'playback', 'Toggle loop', 'Change loop mode', ['loop', '循环'], context => context.playback.toggleLoop(), { icon: Repeat, executeShortcut: 'l' }),
     createToggleCommand(
         'playback-like',

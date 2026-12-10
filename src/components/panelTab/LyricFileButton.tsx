@@ -8,6 +8,11 @@ import { openCommandPaletteCommand, setIsPanelOpen } from '../../stores/useAppVi
 import { exportCurrentSongLyrics } from '../../services/lyricExport/currentSongExport';
 import type { LyricExportFormat } from '../../services/lyricExport/types';
 import { hasExportableLyrics } from '../../utils/lyrics/exportableLyrics';
+import { isDeviceMediaPlaybackSong } from '../../utils/appPlaybackGuards';
+import { lyricsBeforeRules } from '../../utils/lyrics/lyricLineRules';
+import { resolveOnlineLyrics } from '../../utils/onlineLyricsState';
+import { untransformedLyrics } from '../../services/hostExtensionHooks';
+import { readLyricFile } from '../../utils/lyrics/lyricFileDecoding';
 import { LYRIC_EXPORT_COMMAND_ID } from '../command-palette/commands/lyricExportCommands';
 import LyricFileDialog from './LyricFileDialog';
 import { PanelButton } from './shell/PanelButton';
@@ -30,7 +35,10 @@ const LyricFileButton: React.FC<LyricFileButtonProps> = ({ isDaylight, onImportL
     const [isExporting, setIsExporting] = useState(false);
     const currentSong = usePlaybackStore(state => state.currentSong);
     const lyrics = usePlaybackStore(state => state.lyrics);
-    const canExportCurrent = Boolean(currentSong) && hasExportableLyrics(lyrics);
+    const exportable = isDeviceMediaPlaybackSong(currentSong)
+        ? resolveOnlineLyrics(currentSong?.onlineLyricsState, lyricsBeforeRules(untransformedLyrics(lyrics)))
+        : lyrics;
+    const canExportCurrent = Boolean(currentSong) && hasExportableLyrics(exportable);
 
     const close = useCallback(() => setIsOpen(false), []);
 
@@ -41,14 +49,12 @@ const LyricFileButton: React.FC<LyricFileButtonProps> = ({ isDaylight, onImportL
         close();
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = () => {
-            const content = reader.result as string | null;
-            if (content) {
-                onImportLyrics?.(content, file.name);
-            }
-        };
-        reader.readAsText(file);
+        void readLyricFile(file).then(content => {
+            if (content) onImportLyrics?.(content, file.name);
+        }).catch((error: unknown) => {
+            console.warn('[LyricFileButton] Import failed', error);
+            setStatusMessage({ type: 'error', text: t('localMusic.noLyricsAvailable') });
+        });
     };
 
     const exportCurrent = async (format: LyricExportFormat) => {

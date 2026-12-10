@@ -1,14 +1,11 @@
-import { getFromCache, saveToCache } from '../../db';
-import type { LyricData, LyricProviderSource } from '../../../types';
+import type { LyricData, LyricProviderSource, OnlineLyricsState } from '../../../types';
 import { parseLyricsByFormat } from '../../../utils/lyrics/parserCore';
 import { autoMatchBestLyric } from '../../../utils/lyrics/autoMatchBestLyric';
 import { hasRenderableLyrics } from '../../../utils/lyrics/validity';
-import { getSpotifyFollowTrackKey, type SpotifyFollowTrack } from './spotifyFollowNative';
 import { lookupLrclibLyrics } from '../../lyrics/lrclib';
-
-// Local, per-track lyric files for the device's media-session follower.
-type FollowLyricTrack = Pick<SpotifyFollowTrack, 'mediaId' | 'title' | 'artist' | 'album' | 'durationMs'>;
-const cacheKey = (track: FollowLyricTrack) => `spotify-follow-lyrics:${getSpotifyFollowTrackKey(track)}`;
+import { editDeviceLyrics, loadDeviceLyrics } from '../../lyrics/deviceMediaLyricsState';
+import { resolveOnlineLyrics } from '../../../utils/onlineLyricsState';
+import { makeSpotifyFollowSong, type FollowLyricTrack } from './spotifyFollowSong';
 
 // Imported files win. A public timed match can display while Folia searches its configured sources.
 export async function loadSpotifyFollowLyrics(
@@ -16,11 +13,14 @@ export async function loadSpotifyFollowLyrics(
     preferredSource: LyricProviderSource | null,
     signal: AbortSignal,
     onLyrics: (lyrics: LyricData) => void,
+    onState?: (state: OnlineLyricsState | null) => void,
 ): Promise<void> {
-    const imported = await getFromCache<LyricData>(cacheKey(track));
+    const state = await loadDeviceLyrics(makeSpotifyFollowSong(track));
     if (signal.aborted) return;
-    if (hasRenderableLyrics(imported)) {
-        onLyrics(imported);
+    onState?.(state);
+    if (state?.lyricsSource === 'imported' || state?.hasOnlineOverride) {
+        const lyrics = resolveOnlineLyrics(state, null);
+        if (hasRenderableLyrics(lyrics)) onLyrics(lyrics);
         return;
     }
     if (!preferredSource || !track.artist.trim()) return;
@@ -36,7 +36,10 @@ export async function loadSpotifyFollowLyrics(
     }, signal).then(({ lyrics }) => {
         if (signal.aborted || !hasRenderableLyrics(lyrics)) return;
         publicLyrics = lyrics;
-        if (!matchedLyrics || (preferPublic && !matchedLyrics.isWordByWord)) onLyrics(lyrics);
+        if (!matchedLyrics || (preferPublic && !matchedLyrics.isWordByWord)) {
+            onState?.(state);
+            onLyrics(lyrics);
+        }
     });
     const sourceLookup = autoMatchBestLyric(track.title, track.artist, track.durationMs, {
         album: track.album,
@@ -46,16 +49,19 @@ export async function loadSpotifyFollowLyrics(
     }).then(match => {
         if (signal.aborted || !match || match.isPureMusic) return;
         matchedLyrics = match.lyrics;
-        if (match.lyrics.isWordByWord || !preferPublic || !publicLyrics) onLyrics(match.lyrics);
+        if (match.lyrics.isWordByWord || !preferPublic || !publicLyrics) {
+            onState?.({ ...state, lyricsSource: 'online', matchedLyricsSource: match.source, matchedLyricsProviderPlatform: match.matchedLyricsProviderPlatform });
+            onLyrics(match.lyrics);
+        }
     }).catch((error: unknown) => {
         if (!signal.aborted) console.warn('[MediaSession] 自动匹配歌词失败', error);
     });
     await Promise.all([publicLookup, sourceLookup]);
 }
 
-export async function saveSpotifyFollowLyrics(track: SpotifyFollowTrack, content: string): Promise<boolean> {
+export async function saveSpotifyFollowLyrics(track: FollowLyricTrack, content: string): Promise<boolean> {
     const lyrics = parseLyricsByFormat('lrc', content);
     if (!hasRenderableLyrics(lyrics)) return false;
-    await saveToCache(cacheKey(track), lyrics, { required: true });
+    await editDeviceLyrics(makeSpotifyFollowSong(track), current => ({ ...current, lyricsSource: 'imported', importedLyrics: lyrics }));
     return true;
 }

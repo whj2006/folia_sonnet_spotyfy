@@ -12,6 +12,8 @@ import LocalTab from './panelTab/LocalTab';
 import FmTab from './panelTab/FmTab';
 import NaviTab from './panelTab/NaviTab';
 import OnlineLyricsTab from './panelTab/OnlineLyricsTab';
+import { DeviceMediaLyricsTab } from './panelTab/DeviceMediaLyricsTab';
+import { DeviceMediaTransport } from './panelTab/DeviceMediaTransport';
 import { EmptyState } from './panelTab/shell/EmptyState';
 import PanelHandle from './panelTab/shell/PanelHandle';
 import PanelShell from './panelTab/shell/PanelShell';
@@ -24,7 +26,7 @@ import type { OnlineLyricsState } from '../types';
 import { useBilibiliMvStore } from '../stores/useBilibiliMvStore';
 import type { AudioQualityPreference } from '../types/onlineMusic';
 import type { ThemeSourceModel } from '../hooks/themeControllerState';
-import { getPlaybackSourceRef } from '../utils/appPlaybackGuards';
+import { getDeviceMediaActions, getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { canSaveQueueAsLocalPlaylist } from '../utils/queueReorder';
 import { canDislikeCurrentSong, resolveLikeAvailability } from '../utils/playerLikeAvailability';
 import { usePlayerPanelTabShortcut } from '../hooks/usePlayerPanelTabShortcut';
@@ -270,6 +272,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     const isLocal = currentSong && !isNavidrome && (((currentSong as any).isLocal === true) || Boolean((currentSong as any).localRef?.songId));
     const playbackSourceRef = currentSong ? getPlaybackSourceRef(currentSong) : null;
     const isOnline = playbackSourceRef?.kind === 'online';
+    const deviceMediaActions = getDeviceMediaActions(currentSong);
     const likeAvailability = resolveLikeAvailability(currentSong, playbackControlsDisabled, isStage);
     const likeDisabledReason = likeAvailability.reason
         ? t(likeAvailability.reason.key, likeAvailability.reason.params)
@@ -301,16 +304,16 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         tabs.splice(1, 0, { id: 'local' as PanelTab, label: t('localMusic.folder'), icon: FileAudio });
     } else if (isNavidrome) {
         tabs.splice(1, 0, { id: 'navi' as PanelTab, label: 'Navidrome', icon: Cloud });
-    } else if (isOnline) {
+    } else if (isOnline || deviceMediaActions) {
         tabs.splice(1, 0, { id: 'onlineLyrics' as PanelTab, label: t('localMusic.lyrics'), icon: FileText });
     }
 
     foliumTabs.forEach((tab) => tabs.push({ id: tab.id, label: tab.label, icon: tab.icon }));
 
-    // A mod tab can vanish while open (mod disabled or reloaded): fall back to the cover tab.
+    // A source tab or mod tab may disappear while open: fall back to the cover tab.
     const currentTabExists = tabs.some((tab) => tab.id === currentTab);
     React.useEffect(() => {
-        if (!currentTabExists && currentTab.startsWith(FOLIUM_PANEL_TAB_PREFIX)) {
+        if (!currentTabExists && (currentTab === 'onlineLyrics' || currentTab.startsWith(FOLIUM_PANEL_TAB_PREFIX))) {
             onTabChange('cover');
         }
     }, [currentTabExists, currentTab, onTabChange]);
@@ -408,6 +411,15 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 />
             )}
         >
+            {currentTab === 'controls' && deviceMediaActions && (
+                <DeviceMediaTransport
+                    actions={deviceMediaActions}
+                    playing={playerState === PlayerState.PLAYING}
+                    onPrevious={onPrevTrack}
+                    onToggle={onTogglePlay}
+                    onNext={onNextTrack}
+                />
+            )}
             {currentTab === 'controls' && (
                 <ControlsTab
                     loopMode={loopMode}
@@ -437,7 +449,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     onVolumePreview={onVolumePreview}
                     onVolumeChange={onVolumeChange}
                     onToggleMute={onToggleMute}
-                    loopToggleDisabled={playbackControlsDisabled}
+                    loopToggleDisabled={playbackControlsDisabled || Boolean(deviceMediaActions)}
                     onClosePanel={onToggle}
                 />
             )}
@@ -534,6 +546,15 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 />
             )}
             <FoliumPanelTabBody tab={currentTab} theme={theme} isDaylight={isDaylight} />
+            {currentTab === 'onlineLyrics' && deviceMediaActions && currentSong && (
+                <DeviceMediaLyricsTab
+                    key={currentSong.id}
+                    song={currentSong}
+                    lyricTimelineOffsetMs={lyricTimelineOffsetMs}
+                    onLyricTimelineOffsetChange={onLyricTimelineOffsetChange}
+                    isDaylight={isDaylight}
+                />
+            )}
             {currentTab === 'onlineLyrics' && isOnline && currentSong && (
                 <OnlineLyricsTab
                     song={currentSong}

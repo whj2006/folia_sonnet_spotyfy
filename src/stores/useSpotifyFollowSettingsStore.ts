@@ -12,8 +12,6 @@ type SpotifyFollowSettings = {
     snapshot: SpotifyFollowSnapshot | null;
     openRequest: number;
     requestOpen: () => void;
-    lyricRevision: number;
-    refreshLyrics: () => void;
 };
 
 export const useSpotifyFollowSettingsStore = create<SpotifyFollowSettings>((set, get) => ({
@@ -26,6 +24,4 @@ export const useSpotifyFollowSettingsStore = create<SpotifyFollowSettings>((set,
     snapshot: null,
     openRequest: 0,
     requestOpen: () => set(state => ({ openRequest: state.openRequest + 1 })),
-    lyricRevision: 0,
-    refreshLyrics: () => set(state => ({ lyricRevision: state.lyricRevision + 1 })),
 }));

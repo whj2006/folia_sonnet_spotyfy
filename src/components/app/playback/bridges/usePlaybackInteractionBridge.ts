@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { isDeviceMediaPlaybackSong } from '../../../../utils/appPlaybackGuards';
 import type React from 'react';
 import type { MotionValue } from 'framer-motion';
 import { omni } from '../../../../services/onlineMusic/omni';
@@ -7,6 +8,7 @@ import { nativePlaybackEngine } from '../../../../services/playbackEngine/native
 import { shouldPauseNativePlayback } from './nativeTogglePause';
 import { PlayerState } from '../../../../types';
 import type { ReplayGainMode, SongResult, StageLoopMode, StatusMessage } from '../../../../types';
+import type { DeviceMediaAction } from '../../../../types/onlineMusic';
 import { getReplayGainModeLabel } from '../../../../utils/appPlaybackHelpers';
 import { isMacPlatform as isMac } from '../../../../utils/platform';
 import { effectiveKeyCode, hasBlockingWindow, hasOpenSheet, isSliderKey, isTextEntryTarget } from '../../../../utils/keyboardTargets';
@@ -46,6 +48,7 @@ export const resolvePlayerEscapeAction = ({
 };
 
 type UsePlaybackInteractionBridgeParams = {
+    controlDeviceMedia?: (action: DeviceMediaAction) => boolean;
     stageActiveEntryKind: string | null;
     isNowPlayingStageActive: boolean;
     audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -94,6 +97,7 @@ type UsePlaybackInteractionBridgeParams = {
 
 // Bridges playback-related keyboard and click interactions without leaving them inline in App.tsx.
 export function usePlaybackInteractionBridge({
+    controlDeviceMedia,
     stageActiveEntryKind,
     isNowPlayingStageActive,
     audioRef,
@@ -148,6 +152,7 @@ export function usePlaybackInteractionBridge({
 
     const togglePlay = useCallback((event?: React.MouseEvent | KeyboardEvent, onResumeRequested?: () => void) => {
         event?.stopPropagation();
+        if (controlDeviceMedia?.('toggle')) return;
 
         if (isNowPlayingStageActive) {
             return;
@@ -247,7 +252,7 @@ export function usePlaybackInteractionBridge({
         } else {
             resume();
         }
-    }, [activePlaybackContext, audioRef, audioSrc, isNowPlayingStageActive, isTransitionAudible, nativeTakesRef, pausePlayback, playerState, startPlaybackFromInteraction, stageActiveEntryKind]);
+    }, [activePlaybackContext, audioRef, audioSrc, controlDeviceMedia, isNowPlayingStageActive, isTransitionAudible, nativeTakesRef, pausePlayback, playerState, startPlaybackFromInteraction, stageActiveEntryKind]);
 
     const toggleLoop = useCallback((event?: React.MouseEvent) => {
         event?.stopPropagation();
@@ -343,7 +348,7 @@ export function usePlaybackInteractionBridge({
                 case 'Space':
                     // On the HiFi route `audioSrc` is null: mpv has the song. The external player
                     // is the same: no source, but it does sound the song.
-                    if (currentSong && (audioSrc || isHifiRoute() || isExternalRoute() || isNowPlayingStageActive || (activePlaybackContext === 'stage' && stageActiveEntryKind === 'lyrics'))) {
+                    if (currentSong && (audioSrc || isHifiRoute() || isExternalRoute() || isDeviceMediaPlaybackSong(currentSong) || isNowPlayingStageActive || (activePlaybackContext === 'stage' && stageActiveEntryKind === 'lyrics'))) {
                         event.preventDefault();
                         if (isNowPlayingStageActive) {
                             return;

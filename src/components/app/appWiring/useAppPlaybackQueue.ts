@@ -46,7 +46,7 @@ type Input =
 export const useAppPlaybackQueue = (model: Input) => {
     const {
         addNavidromeSongsToQueue, audioContextRef, audioRef, audioSrc, automixEnabled, automixRef, blobUrlRef,
-        coverUrl, currentOnlineAudioUrlFetchedAtRef, currentSong, currentSongRef, currentView, effectiveLoopMode,
+        controlDeviceMedia, coverUrl, currentOnlineAudioUrlFetchedAtRef, currentSong, currentSongRef, currentView, effectiveLoopMode,
         globalLyricTimelineOffsetMs, handleLocalQueueAdd, interruptStagePlaybackForMainTransition, isFmMode,
         isNowPlayingStageActive, isLocalSongLiked, lastAudioRecoverySourceRef, loadLocalPlaylists, loadLocalSongs,
         loadMoreSearchResults, localLibraryCatalog, localSongs, mainPlaybackSnapshotRef, nativeActive,
@@ -84,8 +84,8 @@ export const useAppPlaybackQueue = (model: Input) => {
         handleSearchResultPlay,
         handleSearchResultAddToQueue,
         handleUnavailableReplacementConfirm,
-        handleNextTrack,
-        handlePrevTrack,
+        handleNextTrack: nextQueueTrack,
+        handlePrevTrack: previousQueueTrack,
         skipAfterPlaybackFailure,
         handleStageExternalPlayRequest,
         shuffleQueue,
@@ -131,6 +131,13 @@ export const useAppPlaybackQueue = (model: Input) => {
         }),
         nativeFailedKeysRef,
     });
+    const handleNextTrack = useCallback(async (options?: Parameters<typeof nextQueueTrack>[0]) => {
+        if (!options?.allowStopOnMissing && !options?.externalEndedSong && controlDeviceMedia('next')) return;
+        await nextQueueTrack(options);
+    }, [controlDeviceMedia, nextQueueTrack]);
+    const handlePrevTrack = useCallback(async () => {
+        if (!controlDeviceMedia('previous')) await previousQueueTrack();
+    }, [controlDeviceMedia, previousQueueTrack]);
     const handleSearchResultArtistOpen = useCallback(async (
         track: UnifiedSong,
         artistName: string,

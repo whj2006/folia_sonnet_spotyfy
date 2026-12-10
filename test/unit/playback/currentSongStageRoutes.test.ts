@@ -31,6 +31,7 @@ vi.mock('react', () => ({
     useRef: (current: unknown) => ({ current }),
     useState: (value: unknown) => [value, vi.fn()],
     useEffect: (effect: () => unknown) => { env.effects.push(effect); },
+    useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
 }));
 // A store read as a hook answers from its state at the moment of the call; everything else about
 // the stores is real.

@@ -14,7 +14,8 @@ import { seekExternalPlayback } from '../../../services/onlineMusic/externalPlay
 import { nativePlaybackEngine } from '../../../services/playbackEngine/nativePlaybackEngine';
 import { playbackFade } from '../../../services/playbackFade';
 import { refreshPrefetchAfterQueueEdit } from '../../../services/prefetchService';
-import { currentTime, lyricCurrentTime } from '../../../stores/motionSignals';
+import { currentTime } from '../../../stores/motionSignals';
+import { usePlaybackStore } from '../../../stores/usePlaybackStore';
 import { setStatusMessage as setStatusMsg } from '../../../stores/useStatusMessageStore';
 import { Album, Artist, PlayerState, SongResult, UnifiedSong } from '../../../types';
 import { useVisualizerRendererModel } from '../../visualizer/useVisualizerRendererModel';
@@ -22,6 +23,7 @@ import { readLiveLyricTime } from '../backgroundThrottling/backgroundLyricHoldSt
 import { askForSong, showSong } from '../playback/currentSong';
 import { seekExternalSongIfNotLoaded } from '../playback/start/externalSongStart';
 import { useCallback } from 'react';
+import { isDeviceMediaPlaybackSong } from '../../../utils/appPlaybackGuards';
 
 // src/components/app/appWiring/useAppPlaybackActions.ts
 // 播放控制动作：混音过渡取消、seek、歌词行跳转、Folium 动作与歌词行点击。
@@ -187,6 +189,7 @@ export const useAppPlaybackActions = (model: Input) => {
         return true;
     };
     const seekMainAudio = useCallback((time: number) => {
+        if (isDeviceMediaPlaybackSong(usePlaybackStore.getState().currentSong)) return;
         // A seek is a statement that playback should go on, same as it is on a paused track. If a
         // pause is still fading out, take it back (the audio never stopped) so the pending pause
         // cannot land after the seek.
@@ -225,7 +228,7 @@ export const useAppPlaybackActions = (model: Input) => {
     seekMainAudioRef.current = seekMainAudio;
 
     const handleMonetLyricLineSeek = useCallback((lyricTimeSec: number) => {
-        if (isNowPlayingControlDisabled) {
+        if (isNowPlayingControlDisabled || isDeviceMediaPlaybackSong(usePlaybackStore.getState().currentSong)) {
             return;
         }
 
@@ -244,13 +247,12 @@ export const useAppPlaybackActions = (model: Input) => {
     }, [
         activePlaybackContext,
         audioSrc,
-        currentTime,
         duration,
         isNowPlayingControlDisabled,
-        lyricCurrentTime,
         playerState,
         publishStagePlayerPlaybackUpdate,
         seekMainAudio,
+        setPlayerState,
         stageActiveEntryKind,
         stageLyricsClockRef,
         syncStageLyricsClock,

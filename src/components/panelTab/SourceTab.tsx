@@ -35,8 +35,8 @@ type SourceTabProps<K extends string> = {
     onImportLyrics?: (content: string, fileName: string) => void;
     /** The gains measured for the song. */
     gainValues?: ReplayGainValues;
-    replayGainMode: ReplayGainMode;
-    onChangeReplayGainMode: (mode: ReplayGainMode) => void;
+    replayGainMode?: ReplayGainMode;
+    onChangeReplayGainMode?: (mode: ReplayGainMode) => void;
     lyricTimelineOffsetMs: number;
     onLyricTimelineOffsetChange: (offsetMs: number) => void;
     /** What is known about the song's file or its copy on a server. */
@@ -44,6 +44,7 @@ type SourceTabProps<K extends string> = {
     isDaylight: boolean;
     /** 正在放的歌的原对象：视频来源那一行（MV 背景）读它的名字与歌手。 */
     rawSong?: unknown;
+    onOpenGlobalLyricOffset?: () => void;
 };
 
 export const SourceTab = <K extends string>({
@@ -61,12 +62,13 @@ export const SourceTab = <K extends string>({
     facts,
     isDaylight,
     rawSong,
+    onOpenGlobalLyricOffset,
 }: SourceTabProps<K>): React.ReactElement => {
     const { t } = useTranslation();
 
     return (
         <div>
-            <MvSourceRow song={rawSong ?? null} />
+            {onChangeReplayGainMode && <MvSourceRow song={rawSong ?? null} />}
             <PanelRow label={t('localMusic.lyrics')}>
                 {onClearLyrics && (
                     <PanelIconButton size="s" label={t('localMusic.delete')} onClick={onClearLyrics}>
@@ -90,17 +92,19 @@ export const SourceTab = <K extends string>({
                 )}
             </PanelRow>
             <LyricTimelineOffsetControl offsetMs={lyricTimelineOffsetMs} onOffsetChange={onLyricTimelineOffsetChange} />
-            <LyricCalibrationControl />
+            {onChangeReplayGainMode && <LyricCalibrationControl />}
             <div className="flex flex-wrap gap-2 px-1 py-2">
                 <PanelButton grow icon={Search} onClick={onMatchOnline}>
                     {t('localMusic.matchOnline')}
                 </PanelButton>
                 <LyricFileButton isDaylight={isDaylight} onImportLyrics={onImportLyrics} />
+                {onOpenGlobalLyricOffset && <PanelButton onClick={onOpenGlobalLyricOffset}>{t('options.globalLyricTimelineOffset')}</PanelButton>}
             </div>
 
-            <GroupLine />
-
-            <ReplayGainControl values={gainValues} mode={replayGainMode} onChangeMode={onChangeReplayGainMode} />
+            {replayGainMode && onChangeReplayGainMode && <>
+                <GroupLine />
+                <ReplayGainControl values={gainValues} mode={replayGainMode} onChangeMode={onChangeReplayGainMode} />
+            </>}
 
             {facts && facts.length > 0 && (
                 <>

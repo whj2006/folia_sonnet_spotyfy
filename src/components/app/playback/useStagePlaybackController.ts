@@ -10,7 +10,8 @@ import { supportsSpotifyFollow } from '../../../services/onlineMusic/spotify/spo
 import { useSpotifyFollowSettingsStore } from '../../../stores/useSpotifyFollowSettingsStore';
 import { findLatestActiveLineIndex, hasRenderableLyrics } from '../../../utils/appPlaybackHelpers';
 import { buildStageEntryKey, getStageLyricsSessionTimeline, getStageLyricsTimelineBounds, latestStageLyricsClock, stageLyricsClockTimeSec, withLatestStageLyricsClock } from '../../../utils/appStageHelpers';
-import { getPlaybackSongKey, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../../utils/appPlaybackGuards';
+import { getPlaybackSongKey, isDeviceMediaPlaybackSong, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../../utils/appPlaybackGuards';
+import type { DeviceMediaAction } from '../../../types/onlineMusic';
 import {
     buildNowPlayingContentLoadKey,
     clampNowPlayingTimeSec,
@@ -205,6 +206,12 @@ export function useStagePlaybackController({
     const followSelected = useSpotifyFollowSettingsStore(state => state.mode === 'follow');
     const followEnabled = followSelected && supportsSpotifyFollow();
     const follow = useSpotifyFollow(followEnabled);
+    const controlDeviceMedia = (action: DeviceMediaAction): boolean => {
+        const { activePlaybackContext, currentSong } = usePlaybackStore.getState();
+        if (activePlaybackContext !== 'stage' || !isDeviceMediaPlaybackSong(currentSong)) return false;
+        void follow.control(action);
+        return true;
+    };
     const followOpenRequest = useSpotifyFollowSettingsStore(state => state.openRequest);
     const handledFollowRequest = useRef(0);
     const wasFollowingDevice = useRef(false);
@@ -231,8 +238,8 @@ export function useStagePlaybackController({
         usesDeviceStage ? getDeviceDisplayTime() : getPlayerCapTimeSec(nowMs)
     ), [usesDeviceStage, getDeviceDisplayTime, getPlayerCapTimeSec]);
     const playerCapConnectionStatus = playerCapState.connectionStatus;
-    const passiveTrack = usesDeviceStage ? follow.stageTrack : playerCapState.track;
-    const passiveTrackKey = usesDeviceStage ? follow.trackKey : null;
+    const passiveTrack = playerCapState.track;
+    const deviceMediaSong = usesDeviceStage ? follow.stageSong : null;
     const passiveLyrics = usesDeviceStage ? follow.lyrics : playerCapState.lyrics;
     const passiveLyricsLoading = usesDeviceStage && follow.lyricsLoading;
     const passiveSwitching = !usesDeviceStage && Boolean(playerCapState.activePlayer);
@@ -1484,7 +1491,7 @@ export function useStagePlaybackController({
         if (!isPassiveStageActive) {
             return;
         }
-        const track = passiveTrack;
+        const track = usesDeviceStage ? null : passiveTrack;
         const nextLyrics = passiveLyrics;
         // Mid source-switch (the active player has changed, new content hasn't arrived yet for that brief window): keep the previous song's content to avoid flashing the empty-state overlay in the main view
         // (Folia's empty state depends on currentSong=null). Only genuine idle (activePlayer is empty) actually clears. Consistent with the OBS output's look and feel.
@@ -1492,13 +1499,13 @@ export function useStagePlaybackController({
             return;
         }
         const durationSec = passiveDurationSec;
-        const key = passiveTrackKey ?? `${track?.title ?? ''}|${track?.name ?? ''}|${track?.artist ?? ''}`;
+        const key = `${track?.title ?? ''}|${track?.name ?? ''}|${track?.artist ?? ''}`;
         if (key !== playerCapSongKeyRef.current) {
             playerCapSongKeyRef.current = key;
             playerCapSongIdRef.current -= 1; // one stable negative id per new song, triggers the main app's song-change side effects (theme/offset/etc.)
         }
         const durationMs = Math.max(0, Math.floor(durationSec * 1000));
-        const song: SongResult | null = (track || nextLyrics) ? ({
+        const song: SongResult | null = usesDeviceStage ? deviceMediaSong : (track || nextLyrics) ? ({
             id: playerCapSongIdRef.current,
             name: track?.name || track?.title || 'PlayerCap',
             artists: [{ id: 0, name: track?.artist || '' }],
@@ -1512,7 +1519,7 @@ export function useStagePlaybackController({
         shouldAutoPlayRef.current = false;
         pendingResumeTimeRef.current = null;
         makeSongCurrent(song);
-        setCachedCoverUrl(track?.coverUrl ?? null);
+        setCachedCoverUrl(song?.album.coverUrl ?? null);
         setAudioSrc(null);
         setPlayQueue([]);
         setIsFmMode(false);
@@ -1526,7 +1533,7 @@ export function useStagePlaybackController({
         isPassiveStageActive,
         usesDeviceStage,
         passiveTrack,
-        passiveTrackKey,
+        deviceMediaSong,
         passiveLyrics,
         passiveLyricsLoading,
         passiveSwitching,
@@ -1582,6 +1589,7 @@ export function useStagePlaybackController({
         nowPlayingDebugInfo,
         isNowPlayingStageActive,
         isPassiveStageActive,
+        controlDeviceMedia,
         getPassiveStageDisplayTime,
         playerCapConnectionStatus,
         playerCapPlayers,

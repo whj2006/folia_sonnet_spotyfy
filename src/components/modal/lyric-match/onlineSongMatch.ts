@@ -2,6 +2,8 @@ import type { LyricProviderSource, OnlineLyricsState, SongResult } from '../../.
 import { loadOnlineLyricsState, saveOnlineLyricsState } from '../../../utils/onlineLyricsState';
 import { fetchLyricsForMatchSource } from '../../../utils/lyrics/lyricMatchSources';
 import { hasRenderableLyrics } from '../../../utils/lyrics/validity';
+import { isDeviceMediaPlaybackSong } from '../../../utils/appPlaybackGuards';
+import { editDeviceLyrics } from '../../../services/lyrics/deviceMediaLyricsState';
 
 // src/components/modal/lyric-match/onlineSongMatch.ts
 // Matching lyrics by hand for a song of an online platform: which result is chosen at first, and
@@ -24,8 +26,7 @@ export const saveOnlineLyricMatch = async (
         return false;
     }
 
-    const previousState = await loadOnlineLyricsState(song);
-    const nextState: OnlineLyricsState = {
+    const nextState = (previousState: OnlineLyricsState | null): OnlineLyricsState => ({
         lyricsSource: 'online',
         importedLyrics: previousState?.importedLyrics ?? null,
         importedLyricsName: previousState?.importedLyricsName ?? null,
@@ -35,7 +36,8 @@ export const saveOnlineLyricMatch = async (
         matchedIsPureMusic: processed.isPureMusic,
         matchedLyricsSource: source,
         matchedLyricsProviderPlatform: processed.matchedLyricsProviderPlatform,
-    };
-    await saveOnlineLyricsState(song, nextState);
+    });
+    if (isDeviceMediaPlaybackSong(song)) await editDeviceLyrics(song, nextState);
+    else await saveOnlineLyricsState(song, nextState(await loadOnlineLyricsState(song)));
     return true;
 };

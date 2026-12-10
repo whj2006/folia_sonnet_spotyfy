@@ -46,6 +46,14 @@ export const isStagePlaybackSong = (song: SongResult | null | undefined): boolea
     return Boolean(song && (song.sourceRef?.kind === 'stage' || (song as any).isStage === true));
 };
 
+export const isDeviceMediaPlaybackSong = (song: SongResult | null | undefined): boolean => (
+    Boolean(getDeviceMediaActions(song))
+);
+
+export const getDeviceMediaActions = (song: SongResult | null | undefined) => (
+    song?.sourceRef?.kind === 'stage' ? song.sourceRef.deviceMedia : undefined
+);
+
 export const getPlaybackSourceRef = (song: SongResult): PlaybackSourceRef => {
     if (song.sourceRef) return song.sourceRef;
     if (isStagePlaybackSong(song)) return { kind: 'stage', mediaId: String(song.id) };

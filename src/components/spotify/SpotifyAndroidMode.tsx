@@ -49,7 +49,6 @@ export const SpotifyFollowActions: React.FC<{ onOpen: () => void }> = ({ onOpen 
                 setNotice(t('spotifyFollow.importError'));
                 return;
             }
-            useSpotifyFollowSettingsStore.getState().refreshLyrics();
             setNotice(t('spotifyFollow.imported', { title: track.title }));
         } catch (error) {
             console.warn('[MediaSession] 导入歌词失败', error);

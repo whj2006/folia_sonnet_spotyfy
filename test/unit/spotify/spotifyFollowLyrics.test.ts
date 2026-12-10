@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getFromCache } from '../../../src/services/db';
+import { getFromCache, getFromCacheWithMigration, saveToCache } from '../../../src/services/db';
 import { lookupLrclibLyrics } from '../../../src/services/lyrics/lrclib';
 import { loadSpotifyFollowLyrics } from '../../../src/services/onlineMusic/spotify/spotifyFollowLyrics';
 import { autoMatchBestLyric, type AutoMatchBestLyricResult } from '../../../src/utils/lyrics/autoMatchBestLyric';
 import { parseLyricsByFormat } from '../../../src/utils/lyrics/parserCore';
 import type { SongResult } from '../../../src/types';
+import { editDeviceLyrics, getDeviceLyricRevision, subscribeDeviceLyricEdits } from '../../../src/services/lyrics/deviceMediaLyricsState';
+import { matchesCategory } from '../../../src/services/repositories/cacheUsage';
+import { makeSpotifyFollowSong } from '../../../src/services/onlineMusic/spotify/spotifyFollowSong';
 
 // Test lyric precedence and publication across asynchronous device-track changes.
-vi.mock('../../../src/services/db', () => ({ getFromCache: vi.fn(), saveToCache: vi.fn() }));
+vi.mock('../../../src/services/db', () => ({ getFromCache: vi.fn(), getFromCacheWithMigration: vi.fn(), saveToCache: vi.fn() }));
 vi.mock('../../../src/services/lyrics/lrclib', () => ({ lookupLrclibLyrics: vi.fn() }));
 vi.mock('../../../src/utils/lyrics/autoMatchBestLyric', () => ({ autoMatchBestLyric: vi.fn() }));
 
@@ -31,6 +34,7 @@ describe('device media lyrics', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         vi.mocked(getFromCache).mockResolvedValue(null);
+        vi.mocked(getFromCacheWithMigration).mockResolvedValue(null);
         vi.mocked(lookupLrclibLyrics).mockResolvedValue({ lyrics: fallback, isPureMusic: false });
         vi.mocked(autoMatchBestLyric).mockResolvedValue(match);
     });
@@ -44,12 +48,61 @@ describe('device media lyrics', () => {
         expect(lookupLrclibLyrics).not.toHaveBeenCalled();
     });
 
+    it('preserves the prior version’s import when editing before the first lyric read', async () => {
+        vi.mocked(getFromCache).mockResolvedValue(imported);
+        await editDeviceLyrics(makeSpotifyFollowSong(track), current => ({ ...current, lyricsSource: 'online', hasOnlineOverride: true, onlineOverrideLyrics: lyrics }));
+        expect(saveToCache).toHaveBeenCalledWith(expect.any(String),
+            expect.objectContaining({ lyricsSource: 'online', importedLyrics: imported, onlineOverrideLyrics: lyrics }),
+            { required: true });
+    });
+
     it('does not contact lyric sources if automatic matching is off', async () => {
         const publish = vi.fn();
         await loadSpotifyFollowLyrics(track, null, new AbortController().signal, publish);
         expect(autoMatchBestLyric).not.toHaveBeenCalled();
         expect(lookupLrclibLyrics).not.toHaveBeenCalled();
         expect(publish).not.toHaveBeenCalled();
+    });
+
+    it('can select a saved manual result even when auto matching is disabled', async () => {
+        vi.mocked(getFromCacheWithMigration).mockResolvedValue({
+            lyricsSource: 'online', importedLyrics: imported, hasOnlineOverride: true, onlineOverrideLyrics: lyrics,
+        });
+        const publish = vi.fn();
+        await loadSpotifyFollowLyrics(track, null, new AbortController().signal, publish);
+        expect(publish.mock.calls).toEqual([[lyrics]]);
+        expect(autoMatchBestLyric).not.toHaveBeenCalled();
+    });
+
+    it('does not restore the old local import after clearing a track in the new panel', async () => {
+        vi.mocked(getFromCache).mockResolvedValue(imported);
+        vi.mocked(getFromCacheWithMigration).mockResolvedValue({ lyricsSource: 'online' });
+        const publish = vi.fn();
+        await loadSpotifyFollowLyrics(track, 'qq', new AbortController().signal, publish);
+        expect(publish.mock.calls).toEqual([[fallback], [lyrics]]);
+    });
+
+    it('serializes competing source changes against the last committed lyrics', async () => {
+        const updated = vi.fn();
+        const unsubscribe = subscribeDeviceLyricEdits(updated);
+        let cached: unknown = null;
+        vi.mocked(getFromCacheWithMigration).mockImplementation(async () => cached as never);
+        vi.mocked(saveToCache).mockImplementation(async (_key, value) => { cached = value; });
+        const followed = makeSpotifyFollowSong(track);
+        const other = makeSpotifyFollowSong({ ...track, title: '下首歌' });
+        const before = getDeviceLyricRevision(other.id);
+        try {
+            await Promise.all([
+                editDeviceLyrics(followed, state => ({ ...state, lyricsSource: 'imported', importedLyrics: imported })),
+                editDeviceLyrics(followed, state => ({ ...state, lyricsSource: 'online', hasOnlineOverride: true, onlineOverrideLyrics: lyrics })),
+            ]);
+            expect(cached).toMatchObject({ lyricsSource: 'online', importedLyrics: imported, onlineOverrideLyrics: lyrics });
+            expect(updated).toHaveBeenCalledTimes(2);
+            expect(getDeviceLyricRevision(other.id)).toBe(before);
+            expect(vi.mocked(saveToCache).mock.calls.every(([key]) => !matchesCategory(key, 'lyrics'))).toBe(true);
+        } finally {
+            unsubscribe();
+        }
     });
 
     it('matches by metadata and publishes the better result even without a Spotify track id', async () => {
@@ -90,8 +143,7 @@ describe('device media lyrics', () => {
         const publish = vi.fn();
         const controller = new AbortController();
         const request = loadSpotifyFollowLyrics(track, 'qq', controller.signal, publish);
-        await Promise.resolve();
-        expect(autoMatchBestLyric).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(autoMatchBestLyric).toHaveBeenCalledOnce());
         controller.abort();
         publicResult.resolve({ lyrics: fallback, isPureMusic: false });
         sourceResult.resolve(match);

@@ -4,11 +4,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadata
+import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.view.KeyEvent
 import androidx.core.app.NotificationManagerCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -22,6 +24,64 @@ class SpotifyFollowAccessService : NotificationListenerService()
 
 @CapacitorPlugin(name = "FoliaSpotifyFollow")
 class FoliaSpotifyFollowPlugin : Plugin() {
+    private fun hasAccess() = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    private fun spotifySession(): MediaController? {
+        val component = ComponentName(context, SpotifyFollowAccessService::class.java)
+        val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+        // The grant may be visible just before Android binds the listener.
+        return try {
+            manager.getActiveSessions(component).firstOrNull { it.packageName == "com.spotify.music" }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    private fun PlaybackState.supports(action: Long) = actions and action != 0L
+
+    private fun PlaybackState.toggleAction() = if (state == PlaybackState.STATE_PLAYING) {
+        PlaybackState.ACTION_PAUSE
+    } else {
+        PlaybackState.ACTION_PLAY
+    }
+
+    private fun PlaybackState.supportsToggle() = supports(toggleAction()) || supports(PlaybackState.ACTION_PLAY_PAUSE)
+
+    @PluginMethod
+    fun sendPlaybackAction(call: PluginCall) {
+        val spotify = if (hasAccess()) spotifySession() else null
+        val playback = spotify?.playbackState
+        if (spotify == null || playback == null) {
+            call.resolve(JSObject().put("sent", false))
+            return
+        }
+        val controls = spotify.transportControls
+        val sent = when (call.getString("action")) {
+            "toggle" -> when {
+                playback.supports(playback.toggleAction()) -> {
+                    if (playback.toggleAction() == PlaybackState.ACTION_PAUSE) controls.pause() else controls.play()
+                    true
+                }
+                playback.supports(PlaybackState.ACTION_PLAY_PAUSE) -> {
+                    val handled = spotify.dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                    spotify.dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+                    handled
+                }
+                else -> false
+            }
+            "previous" -> if (playback.supports(PlaybackState.ACTION_SKIP_TO_PREVIOUS)) {
+                controls.skipToPrevious()
+                true
+            } else false
+            "next" -> if (playback.supports(PlaybackState.ACTION_SKIP_TO_NEXT)) {
+                controls.skipToNext()
+                true
+            } else false
+            else -> false
+        }
+        call.resolve(JSObject().put("sent", sent))
+    }
+
     @PluginMethod
     fun openAccessSettings(call: PluginCall) {
         try {
@@ -34,18 +94,10 @@ class FoliaSpotifyFollowPlugin : Plugin() {
 
     @PluginMethod
     fun readPlayback(call: PluginCall) {
-        val access = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+        val access = hasAccess()
         val result = JSObject().put("access", access).put("track", JSONObject.NULL)
         if (access) {
-            val component = ComponentName(context, SpotifyFollowAccessService::class.java)
-            val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
-            // The grant may be visible just before Android binds the listener.
-            val sessions = try {
-                manager.getActiveSessions(component)
-            } catch (_: SecurityException) {
-                emptyList()
-            }
-            val spotify = sessions.firstOrNull { it.packageName == "com.spotify.music" }
+            val spotify = spotifySession()
             val metadata = spotify?.metadata
             val playback = spotify?.playbackState
             val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
@@ -70,6 +122,10 @@ class FoliaSpotifyFollowPlugin : Plugin() {
                     .put("positionMs", if (duration > 0) position.coerceAtMost(duration) else position)
                     .put("playing", playing)
                     .put("positionKnown", playback.position >= 0)
+                    .put("actions", JSObject()
+                        .put("toggle", playback.supportsToggle())
+                        .put("previous", playback.supports(PlaybackState.ACTION_SKIP_TO_PREVIOUS))
+                        .put("next", playback.supports(PlaybackState.ACTION_SKIP_TO_NEXT)))
                     .put("speed", speed))
             }
         }

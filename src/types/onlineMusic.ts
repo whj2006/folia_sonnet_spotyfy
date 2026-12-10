@@ -36,6 +36,9 @@ export interface ProviderSongCatalogRefs {
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
+export type DeviceMediaAction = 'toggle' | 'previous' | 'next';
+export type DeviceMediaActions = Record<DeviceMediaAction, boolean>;
+
 export type PlaybackSourceRef =
     | {
         kind: 'online';
@@ -46,7 +49,7 @@ export type PlaybackSourceRef =
     }
     | { kind: 'local'; mediaId: string }
     | { kind: 'navidrome'; mediaId: string }
-    | { kind: 'stage'; mediaId: string };
+    | { kind: 'stage'; mediaId: string; deviceMedia?: DeviceMediaActions; legacyLyricCacheKey?: string };
 
 export interface ProviderCapabilities {
     search: boolean;
