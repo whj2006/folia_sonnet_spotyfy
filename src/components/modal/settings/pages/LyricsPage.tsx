@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLyricMatchSources } from '../../../../hooks/useLyricMatchSources';
 import MvLyricSourceSetting from '../MvLyricSourceSetting';
 import { LyricSourcePreferenceSelect } from '../LyricSourcePreferenceSelect';
+import LyricSubtitleSettingsRows, { LYRIC_SUBTITLE_GROUP, LYRIC_SUBTITLE_OPTIONS } from '../LyricSubtitleSettingsRows';
 import { resyncAllFolders } from '../../../../services/localMusicService';
 import { useLyricSettingsStore } from '../../../../stores/useLyricSettingsStore';
 import { setStatusMessage } from '../../../../stores/useStatusMessageStore';
@@ -13,7 +14,7 @@ import { Button, FoldedGroup, Group, OrderList, Reveal, Row, Segmented, Toggle, 
 import { useSettingsPage } from './settingsPageContext';
 
 // src/components/modal/settings/pages/LyricsPage.tsx
-// The 歌词 page: where a song's lyrics come from, the two tools that shift and filter them (their
+// The 歌词 page: sources, subtitle display, the two tools that shift and filter lyrics (their
 // rows open the existing dialogs), the switch that segments lyrics into words with AI by itself, and
 // a folded group with the order in which lyric files beside a local song are preferred.
 
@@ -33,7 +34,7 @@ const O = {
     formatOrder: option(FORMATS, 'localLyricFormatOrderList', 'options.localLyricFormatOrderList'),
 };
 
-export const OPTIONS: SettingsOptionDef[] = Object.values(O);
+export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...LYRIC_SUBTITLE_OPTIONS];
 
 const LyricsPage: React.FC = () => {
     const { t } = useTranslation();
@@ -105,6 +106,10 @@ const LyricsPage: React.FC = () => {
                         onChange={lyric.setLocalPriority}
                     />
                 </Row>
+            </Group>
+
+            <Group def={LYRIC_SUBTITLE_GROUP}>
+                <LyricSubtitleSettingsRows keepOverlayOptionsVisible />
             </Group>
 
             <Group def={ADJUST}>

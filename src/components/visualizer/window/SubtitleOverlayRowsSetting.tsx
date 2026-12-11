@@ -1,6 +1,6 @@
 import React from 'react';
 import type { SubtitleOverlayFollowRow, SubtitleOverlayLayout } from '../../../types';
-import { Reveal, Row, Segmented, Select, Toggle } from '../../modal/settings/kit';
+import { Reveal, Row, Segmented, Select, Toggle, type SettingsOptionDef } from '../../modal/settings/kit';
 import {
     getSubtitleOverlayRowCount,
     getSubtitleOverlayRows,
@@ -40,10 +40,15 @@ type CountValue = `${SubtitleOverlayRowCount}`;
 interface SubtitleOverlayRowsSettingProps {
     t: (key: string) => string;
     layout: SubtitleOverlayLayout;
+    rowOptions?: {
+        count: SettingsOptionDef;
+        lines: readonly [SettingsOptionDef, SettingsOptionDef, SettingsOptionDef];
+        upcomingFallback: SettingsOptionDef;
+    };
     onChange?: (layout: SubtitleOverlayLayout) => void;
 }
 
-const SubtitleOverlayRowsSetting: React.FC<SubtitleOverlayRowsSettingProps> = ({ t, layout, onChange }) => {
+const SubtitleOverlayRowsSetting: React.FC<SubtitleOverlayRowsSettingProps> = ({ t, layout, onChange, rowOptions }) => {
     const rows = getSubtitleOverlayRows(layout);
     const count = getSubtitleOverlayRowCount(layout);
     const disabled = !onChange;
@@ -51,7 +56,7 @@ const SubtitleOverlayRowsSetting: React.FC<SubtitleOverlayRowsSettingProps> = ({
     const singleOptions = SUBTITLE_OVERLAY_SINGLE_ROWS.map(value => ({ value, label: t(SOURCE_KEYS[value]) }));
     const followOptions = SUBTITLE_OVERLAY_FOLLOW_ROWS.map(value => ({ value, label: t(SOURCE_KEYS[value]) }));
     const followRow = (index: 1 | 2) => (
-        <Row sub label={t(ROW_LABEL_KEYS[index])}>
+        <Row sub option={rowOptions?.lines[index]} label={t(ROW_LABEL_KEYS[index])}>
             <Select<SubtitleOverlayFollowRow>
                 value={(rows[index] ?? 'next') as SubtitleOverlayFollowRow}
                 options={followOptions}
@@ -63,7 +68,7 @@ const SubtitleOverlayRowsSetting: React.FC<SubtitleOverlayRowsSettingProps> = ({
 
     return (
         <>
-            <Row label={t('options.subtitleOverlayRows')} note={t('options.subtitleOverlayRowsDesc')}>
+            <Row option={rowOptions?.count} label={t('options.subtitleOverlayRows')} note={t('options.subtitleOverlayRowsDesc')}>
                 <Segmented<CountValue>
                     value={String(count) as CountValue}
                     options={countOptions}
@@ -71,7 +76,7 @@ const SubtitleOverlayRowsSetting: React.FC<SubtitleOverlayRowsSettingProps> = ({
                     onChange={next => onChange?.(withSubtitleOverlayRowCount(layout, Number(next) as SubtitleOverlayRowCount))}
                 />
             </Row>
-            <Row sub label={t(ROW_LABEL_KEYS[0])}>
+            <Row sub option={rowOptions?.lines[0]} label={t(ROW_LABEL_KEYS[0])}>
                 <Select<SubtitleOverlaySingleRow>
                     value={rows[0] as SubtitleOverlaySingleRow}
                     options={singleOptions}
@@ -82,7 +87,7 @@ const SubtitleOverlayRowsSetting: React.FC<SubtitleOverlayRowsSettingProps> = ({
             <Reveal when={count >= 2}>{followRow(1)}</Reveal>
             <Reveal when={count === 3}>{followRow(2)}</Reveal>
             <Reveal when={rows[0] !== 'current'}>
-                <Row sub label={t('options.subtitleOverlayUpcomingFallback')} note={t('options.subtitleOverlayUpcomingFallbackDesc')}>
+                <Row sub option={rowOptions?.upcomingFallback} label={t('options.subtitleOverlayUpcomingFallback')} note={t('options.subtitleOverlayUpcomingFallbackDesc')}>
                     <Toggle
                         checked={subtitleOverlayPreviewsUpcoming(layout)}
                         disabled={disabled}
